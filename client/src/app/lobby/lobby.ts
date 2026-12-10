@@ -1,9 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CREW_COLORS } from '../core/crew-colors';
 import { GameService } from '../core/game.service';
+import { Activity } from '../round/activity';
+import { Gallery } from '../round/gallery';
 
 @Component({
   selector: 'app-lobby',
+  imports: [Activity, Gallery],
   templateUrl: './lobby.html',
   styleUrl: './lobby.css',
 })

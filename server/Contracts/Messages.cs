@@ -15,7 +15,11 @@ public enum GamePhase
 }
 
 /// <summary>What other players can see about a player. Never includes real names or roles.</summary>
-public record PlayerDto(string Id, string Color, bool IsHost, bool IsGhost);
+/// <param name="HasSubmitted">True once the player has answered during the current Activity.</param>
+public record PlayerDto(string Id, string Color, bool IsHost, bool IsGhost, bool HasSubmitted);
+
+/// <summary>An answer shown in the Gallery. Identified by color through PlayerId.</summary>
+public record EntryDto(string Id, string PlayerId, string Text);
 
 public record RoomStateDto(
     string Code,
@@ -23,7 +27,9 @@ public record RoomStateDto(
     int Round,
     DateTimeOffset? PhaseEndsAt,
     DateTimeOffset ServerNow, // lets clients correct for clock skew when showing countdowns
-    IReadOnlyList<PlayerDto> Players);
+    IReadOnlyList<PlayerDto> Players,
+    string? Prompt, // current round's prompt; null in the Lobby
+    IReadOnlyList<EntryDto> Entries); // empty until the Gallery opens
 
 public record ChatMessageDto(string PlayerId, string Color, string Text, DateTimeOffset SentAt);
 

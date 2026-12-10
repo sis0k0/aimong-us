@@ -1,0 +1,24 @@
+<section class="panel">
+  <p class="prompt">{{ game.room()?.prompt }}</p>
+
+  <form class="answer" (submit)="submit($event)">
+    <textarea
+      rows="3"
+      [value]="draft()"
+      (input)="draft.set(value($event))"
+      [attr.maxlength]="maxLength"
+      placeholder="Your answer"
+      aria-label="Your answer"
+    ></textarea>
+    <div class="answer-foot">
+      <span class="hint">{{ draft().length }}/{{ maxLength }}</span>
+      <button type="submit" class="emergency" [disabled]="!draft().trim()">
+        {{ submitted() ? 'Update answer' : 'Submit' }}
+      </button>
+    </div>
+  </form>
+
+  @if (submitted()) {
+    <p class="hint">Sent. Waiting on {{ waitingOn() }} more. You can still edit until time runs out.</p>
+  }
+</section>

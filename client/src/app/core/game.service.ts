@@ -55,6 +55,10 @@ export class GameService {
     return this.call(() => this.connection.invoke('StartGame'));
   }
 
+  submitEntry(text: string) {
+    return this.call(() => this.connection.invoke('SubmitEntry', text));
+  }
+
   sendChat(text: string) {
     return this.call(() => this.connection.invoke('SendChat', text));
   }

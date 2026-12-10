@@ -38,6 +38,9 @@
             @if (p.id === game.playerId()) {
               <span class="tag">you</span>
             }
+            @if (p.hasSubmitted) {
+              <span class="done" aria-label="answered">✓</span>
+            }
           </li>
         }
       </ul>
@@ -48,6 +51,24 @@
         </button>
       }
     </section>
+
+    @switch (room.phase) {
+      @case ('Activity') {
+        <app-activity />
+      }
+      @case ('Gallery') {
+        <app-gallery />
+      }
+      @case ('Meeting') {
+        <app-gallery />
+      }
+      @case ('Vote') {
+        <app-gallery />
+      }
+      @case ('Reveal') {
+        <app-gallery />
+      }
+    }
 
     <section class="panel chat" aria-label="Chat">
       <ol class="messages">

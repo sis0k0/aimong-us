@@ -1,0 +1,18 @@
+<section class="panel">
+  <p class="prompt">{{ game.room()?.prompt }}</p>
+
+  <ul class="entries">
+    @for (e of game.room()?.entries; track e.id) {
+      @let color = colorOf(e.playerId);
+      <li class="entry" [style.border-color]="color ? colors[color] : null">
+        <p class="entry-text">{{ e.text }}</p>
+        <p class="entry-by">
+          <span class="visor" [style.background]="color ? colors[color] : 'transparent'"></span>
+          {{ color ?? 'Left the game' }}
+        </p>
+      </li>
+    } @empty {
+      <li class="muted">Nobody answered this round.</li>
+    }
+  </ul>
+</section>

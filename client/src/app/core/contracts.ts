@@ -7,6 +7,15 @@ export interface Player {
   color: string;
   isHost: boolean;
   isGhost: boolean;
+  /** True once the player has answered during the current Activity. */
+  hasSubmitted: boolean;
+}
+
+/** An answer shown in the Gallery. Look up the player's color by playerId. */
+export interface Entry {
+  id: string;
+  playerId: string;
+  text: string;
 }
 
 export interface RoomState {
@@ -17,6 +26,10 @@ export interface RoomState {
   /** Server clock when this state was sent; used to correct for client clock skew. */
   serverNow: string;
   players: Player[];
+  /** Current round's prompt; null in the Lobby. */
+  prompt: string | null;
+  /** Empty until the Gallery opens. */
+  entries: Entry[];
 }
 
 export interface ChatMessage {

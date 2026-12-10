@@ -8,6 +8,7 @@ public sealed class GameHub(RoomManager rooms, TimeProvider clock) : Hub<IGameCl
 {
     private const int MaxNameLength = 20;
     private const int MaxChatLength = 300;
+    private const int MaxEntryLength = 200;
 
     public Task<JoinResultDto> CreateRoom(string displayName) =>
         Join(rooms.CreateRoom(), displayName);
@@ -23,6 +24,19 @@ public sealed class GameHub(RoomManager rooms, TimeProvider clock) : Hub<IGameCl
         var room = CurrentRoom();
         var now = clock.GetUtcNow();
         Rules(() => room.Start(Context.ConnectionId, now));
+        await Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
+    }
+
+    public async Task SubmitEntry(string text)
+    {
+        var room = CurrentRoom();
+
+        text = (text ?? "").Trim();
+        if (text.Length == 0) throw new HubException("Write something first.");
+        if (text.Length > MaxEntryLength) text = text[..MaxEntryLength];
+
+        var now = clock.GetUtcNow();
+        Rules(() => room.SubmitEntry(Context.ConnectionId, text, now));
         await Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
     }
 
