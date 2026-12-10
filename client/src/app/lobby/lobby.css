@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Baloo+2:wght@500;800&display=swap');
 
 :host {
   --hull: #1d2244;
@@ -17,9 +17,11 @@
 .ship { max-width: 36rem; margin: 0 auto; padding: 2.5rem 1.25rem; }
 
 .title {
-  font-family: 'Baloo 2', system-ui, sans-serif;
-  font-weight: 800;
+  /* Slab serif so the capital I in "AImong" has serifs and can't be read as a lowercase l. */
+  font-family: 'Alfa Slab One', Rockwell, serif;
+  font-weight: 400;
   font-size: clamp(2.5rem, 9vw, 4rem);
+  letter-spacing: 0.02em;
   line-height: 1;
   margin: 0 0 1.5rem;
 }
