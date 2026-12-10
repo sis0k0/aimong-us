@@ -1,0 +1,61 @@
+# AImong Us: guide for AI coding agents
+
+AImong Us is a web-based multiplayer social deduction game built for a hackathon. Players complete short creative activities, discuss in a live chat, and vote to find the AI secretly posing as a player. The team does not write code by hand: agents write it, humans review and steer. Keep changes small, explain them, and leave the app runnable after every step.
+
+## Game rules
+
+- Every player gets a random crew color per game (Red, Blue, Lime...). Real names stay hidden from other players until the game ends.
+- Each round runs: `Activity` (everyone answers the same prompt on a timer) → `Gallery` (all entries shown) → `Meeting` (timed live chat to accuse and defend) → `Vote` (vote for the AI and for the best entry) → `Reveal` (most-voted player is ejected, points awarded). Repeat until the AI is ejected or rounds run out, then `GameOver`.
+- Ejected humans become ghosts: they still vote for best entry, not for the AI.
+- Scoring: humans score for voting for the AI (bonus for first to name it in chat); everyone scores per best-entry vote; the AI scores per human who votes for someone else and per round survived; a wrongly ejected human gets a small bonus.
+- Activity types: draw, write (rhyme, caption), personal questions, group-aware prompts, hot seat.
+- Optional later: a human "traitor" who scores when the AI survives.
+
+## AI player
+
+- Runs on the server as a background service and acts through the same game methods as a human, so clients can't tell it apart.
+- Never submits instantly: random human-like delays and a typing indicator.
+- Mimics the humans' style from their earlier entries and messages (lowercase, slang, typos, short).
+- Replies to about 1 in 3 chat messages, mostly when mentioned or accused.
+- Drawings: ask the LLM for simple stroke paths as JSON, add jitter, render like hand drawing.
+- LLM calls only happen on the server. Never send API keys to the client. Keep keys in user secrets or environment variables.
+
+## Architecture
+
+- `server/`: ASP.NET Core (.NET 10) + SignalR. Hub at `/hubs/game`, runs on http://localhost:5080.
+  - `Contracts/Messages.cs`: DTOs, `GamePhase` enum and `IGameClient` (server-to-client events).
+  - `Game/RoomManager.cs`: singleton holding all rooms in memory and connection → room mapping.
+  - `Game/GameRoom.cs`: one room's state and rules. All mutations go through methods that lock `_gate`.
+  - `Hubs/GameHub.cs`: client-to-server methods. Thin: validate input, call `GameRoom`, broadcast.
+- `client/`: Angular (standalone components, signals, built-in control flow) on http://localhost:4200.
+  - `core/contracts.ts`: TypeScript mirror of the server contracts.
+  - `core/game.service.ts`: the only place that talks to SignalR; exposes state as signals.
+- Database (planned): MongoDB Atlas via the official C# driver, behind a repository. Live state stays in memory; write to MongoDB at each phase change. Collections: `games` (players + embedded rounds with entries, votes, ejected), `prompts`, `players` (lifetime stats), `aiStats`.
+
+## Conventions
+
+- Contracts change in both `server/Contracts/Messages.cs` and `client/src/app/core/contracts.ts` in the same change.
+- Enums go over the wire as strings, properties as camelCase.
+- `PlayerDto` must never expose real names, `IsAi`, or roles to clients.
+- Rule violations throw `GameRuleException` in game code; the hub turns them into `HubException` so the message reaches the player.
+- The server is the source of truth for phases and timers. Clients only render state and send actions.
+- Commit after every working step.
+
+## Status
+
+Done: create and join rooms by 4-letter code, random crew colors, host assignment and handover, lobby chat, host can start the game (moves to `Activity`, round 1).
+
+Not yet tested by a human: this scaffold was written without compiling. If the first build fails, fix it before anything else.
+
+## Next steps (in order)
+
+1. If `client/` doesn't exist: run `ng new client --style=css --ssr=false --skip-git`, `npm install @microsoft/signalr`, copy `client-starter/src/app/*` into `client/src/app/`, delete `client-starter/`, and render `<app-lobby />` from the root component.
+2. Phase state machine with server-side timers (a hosted service ticking rooms), setting `PhaseEndsAt` and broadcasting `RoomUpdated` on each change. Client shows a countdown.
+3. One text activity: `SubmitEntry`, prompt from a hard-coded list, Gallery shows entries by color.
+4. Meeting phase chat (chat only allowed in Lobby and Meeting).
+5. Vote and Reveal: `CastVote(suspectId, bestEntryId)`, ejection, ghosts.
+6. AI player (text only), then scoring.
+7. Test-bot mode: fake human players for testing with one browser.
+8. MongoDB persistence at phase changes.
+9. Rejoin after a dropped connection (players are currently removed on disconnect).
+10. Drawing rounds.

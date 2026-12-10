@@ -1,0 +1,96 @@
+<main class="ship">
+  <h1 class="title">AImong Us</h1>
+
+  @if (game.error(); as err) {
+    <p class="error" role="alert">{{ err }}</p>
+  }
+
+  @if (game.room(); as room) {
+    <section class="panel">
+      <div class="room-head">
+        <p class="code">Room <strong>{{ room.code }}</strong></p>
+        <p class="phase">
+          {{ room.phase }}
+          @if (room.round > 0) {
+            (round {{ room.round }})
+          }
+        </p>
+      </div>
+
+      @if (me(); as me) {
+        <p class="you">
+          You're <span class="visor" [style.background]="colors[me.color]"></span>
+          <strong>{{ me.color }}</strong>. Nobody else can see your real name.
+        </p>
+      }
+
+      <ul class="crew">
+        @for (p of room.players; track p.id) {
+          <li>
+            <span class="visor" [style.background]="colors[p.color]"></span>
+            {{ p.color }}
+            @if (p.isHost) {
+              <span class="tag">host</span>
+            }
+            @if (p.id === game.playerId()) {
+              <span class="tag">you</span>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (me()?.isHost && room.phase === 'Lobby') {
+        <button class="emergency" (click)="start()" [disabled]="room.players.length < 2">
+          {{ room.players.length < 2 ? 'Waiting for players' : 'Start game' }}
+        </button>
+      }
+    </section>
+
+    <section class="panel chat" aria-label="Chat">
+      <ol class="messages">
+        @for (m of game.chat(); track $index) {
+          <li>
+            <span class="visor" [style.background]="colors[m.color]"></span>
+            <strong>{{ m.color }}</strong> {{ m.text }}
+          </li>
+        } @empty {
+          <li class="muted">No messages yet. Say hi, or accuse someone.</li>
+        }
+      </ol>
+      <form class="send" (submit)="send($event)">
+        <input
+          [value]="draft()"
+          (input)="draft.set(value($event))"
+          maxlength="300"
+          placeholder="Message the crew"
+          aria-label="Chat message"
+        />
+        <button type="submit" [disabled]="!draft().trim()">Send</button>
+      </form>
+    </section>
+  } @else {
+    <section class="panel">
+      <label class="field">
+        Your name
+        <input [value]="name()" (input)="name.set(value($event))" maxlength="20" autocomplete="nickname" />
+        <span class="hint">Only revealed at the end of the game.</span>
+      </label>
+
+      <button class="emergency" (click)="create()" [disabled]="!name().trim()">Create room</button>
+
+      <div class="join">
+        <label class="field">
+          Room code
+          <input
+            class="code-input"
+            [value]="code()"
+            (input)="code.set(value($event).toUpperCase())"
+            maxlength="4"
+            autocomplete="off"
+          />
+        </label>
+        <button (click)="join()" [disabled]="!canJoin()">Join room</button>
+      </div>
+    </section>
+  }
+</main>

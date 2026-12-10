@@ -1,0 +1,47 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { CREW_COLORS } from '../core/crew-colors';
+import { GameService } from '../core/game.service';
+
+@Component({
+  selector: 'app-lobby',
+  templateUrl: './lobby.html',
+  styleUrl: './lobby.css',
+})
+export class Lobby {
+  protected readonly game = inject(GameService);
+  protected readonly colors = CREW_COLORS;
+
+  protected readonly name = signal('');
+  protected readonly code = signal('');
+  protected readonly draft = signal('');
+
+  protected readonly me = computed(
+    () => this.game.room()?.players.find((p) => p.id === this.game.playerId()) ?? null,
+  );
+
+  protected readonly canJoin = computed(() => this.name().trim().length > 0 && this.code().trim().length === 4);
+
+  protected create() {
+    return this.game.createRoom(this.name().trim());
+  }
+
+  protected join() {
+    return this.game.joinRoom(this.code().trim().toUpperCase(), this.name().trim());
+  }
+
+  protected start() {
+    return this.game.startGame();
+  }
+
+  protected async send(event: Event) {
+    event.preventDefault();
+    const text = this.draft().trim();
+    if (!text) return;
+    this.draft.set('');
+    await this.game.sendChat(text);
+  }
+
+  protected value(event: Event) {
+    return (event.target as HTMLInputElement).value;
+  }
+}
