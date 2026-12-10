@@ -43,19 +43,25 @@ AImong Us is a web-based multiplayer social deduction game built for a hackathon
 
 ## Status
 
-Done: create and join rooms by 4-letter code, random crew colors, host assignment and handover, lobby chat, host can start the game (moves to `Activity`, round 1).
+Done:
+- Rooms: create and join by 4-letter code, random crew colors, host assignment and handover, lobby chat, host starts the game.
+- Phase state machine: `PhaseTicker` (hosted service, 250ms) calls `GameRoom.Tick`, which advances Activity → Gallery → Meeting → Vote → Reveal and loops rounds until `MaxRounds`, then `GameOver`. `RoomStateDto.ServerNow` lets clients correct countdowns for clock skew.
+- Text activity: `SubmitEntry` (editable until time's up; phase ends early once everyone has answered), prompts from `Game/Prompts.cs`, rounds and entries kept in `GameRoom._rounds` for the whole game. Entries are hidden until Gallery, then shown shuffled.
 
-Not yet tested by a human: this scaffold was written without compiling. If the first build fails, fix it before anything else.
+## Dev notes
+
+- Node 24 (`.nvmrc`). The current Angular CLI doesn't support Node 23. Use `npx ng ...`; there is no global CLI.
+- `appsettings.Development.json` shortens phase timers; settings live under `Game` (`GameOptions`).
+- Shared styles (theme variables, `.panel`, buttons, inputs, `.visor`, `.tag`) are in `client/src/styles.css`. Component CSS holds only that component's layout.
+- When smoke-testing, run a separate server on port 5081 and stop it by PID. Port 5080 may be the human's own running server.
+- Keep `README.md` up to date in the same commit as setup or feature changes.
 
 ## Next steps (in order)
 
-1. If `client/` doesn't exist: run `ng new client --style=css --ssr=false --skip-git`, `npm install @microsoft/signalr`, copy `client-starter/src/app/*` into `client/src/app/`, delete `client-starter/`, and render `<app-lobby />` from the root component.
-2. Phase state machine with server-side timers (a hosted service ticking rooms), setting `PhaseEndsAt` and broadcasting `RoomUpdated` on each change. Client shows a countdown.
-3. One text activity: `SubmitEntry`, prompt from a hard-coded list, Gallery shows entries by color.
-4. Meeting phase chat (chat only allowed in Lobby and Meeting).
-5. Vote and Reveal: `CastVote(suspectId, bestEntryId)`, ejection, ghosts.
-6. AI player (text only), then scoring.
-7. Test-bot mode: fake human players for testing with one browser.
-8. MongoDB persistence at phase changes.
-9. Rejoin after a dropped connection (players are currently removed on disconnect).
-10. Drawing rounds.
+1. Meeting phase chat (chat only allowed in Lobby and Meeting).
+2. Vote and Reveal: `CastVote(suspectId, bestEntryId)`, ejection, ghosts.
+3. AI player (text only), then scoring.
+4. Test-bot mode: fake human players for testing with one browser.
+5. MongoDB persistence at phase changes.
+6. Rejoin after a dropped connection (players are currently removed on disconnect).
+7. Drawing rounds.
