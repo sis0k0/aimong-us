@@ -14,6 +14,9 @@
           @if (room.round > 0) {
             (round {{ room.round }})
           }
+          @if (game.secondsLeft(); as secs) {
+            <span class="timer" [class.urgent]="secs <= 10">{{ secs }}s</span>
+          }
         </p>
       </div>
 

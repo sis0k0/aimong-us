@@ -1,9 +1,10 @@
 using System.Collections.Concurrent;
+using Microsoft.Extensions.Options;
 
 namespace AImongUs.Server.Game;
 
 /// <summary>Holds all live rooms in memory and tracks which room each connection is in.</summary>
-public sealed class RoomManager
+public sealed class RoomManager(IOptions<GameOptions> options)
 {
     // No I or O, so codes are easy to read aloud.
     private const string CodeChars = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -21,10 +22,12 @@ public sealed class RoomManager
                 for (var i = 0; i < span.Length; i++) span[i] = CodeChars[Random.Shared.Next(CodeChars.Length)];
             });
 
-            var room = new GameRoom(code);
+            var room = new GameRoom(code, options.Value);
             if (_rooms.TryAdd(code, room)) return room;
         }
     }
+
+    public IEnumerable<GameRoom> All => _rooms.Values;
 
     public GameRoom? GetRoom(string code) =>
         _rooms.TryGetValue(code.Trim().ToUpperInvariant(), out var room) ? room : null;

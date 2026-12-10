@@ -98,3 +98,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--text); outl
 .messages { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; max-height: 16rem; overflow-y: auto; }
 .send { display: flex; gap: 0.5rem; }
 .send input { flex: 1; min-width: 0; }
+
+.timer {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--panel-edge);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.timer.urgent { background: var(--alarm); }

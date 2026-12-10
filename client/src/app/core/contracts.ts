@@ -14,6 +14,8 @@ export interface RoomState {
   phase: GamePhase;
   round: number;
   phaseEndsAt: string | null;
+  /** Server clock when this state was sent; used to correct for client clock skew. */
+  serverNow: string;
   players: Player[];
 }
 

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace AImongUs.Server.Hubs;
 
-public sealed class GameHub(RoomManager rooms) : Hub<IGameClient>
+public sealed class GameHub(RoomManager rooms, TimeProvider clock) : Hub<IGameClient>
 {
     private const int MaxNameLength = 20;
     private const int MaxChatLength = 300;
@@ -21,8 +21,9 @@ public sealed class GameHub(RoomManager rooms) : Hub<IGameClient>
     public async Task StartGame()
     {
         var room = CurrentRoom();
-        Rules(() => room.Start(Context.ConnectionId));
-        await Clients.Group(room.Code).RoomUpdated(room.ToDto());
+        var now = clock.GetUtcNow();
+        Rules(() => room.Start(Context.ConnectionId, now));
+        await Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
     }
 
     public async Task SendChat(string text)
@@ -45,7 +46,7 @@ public sealed class GameHub(RoomManager rooms) : Hub<IGameClient>
         {
             room.RemoveByConnection(Context.ConnectionId);
             rooms.RemoveIfEmpty(room);
-            if (!room.IsEmpty) await Clients.Group(room.Code).RoomUpdated(room.ToDto());
+            if (!room.IsEmpty) await Clients.Group(room.Code).RoomUpdated(room.ToDto(clock.GetUtcNow()));
         }
 
         await base.OnDisconnectedAsync(exception);
@@ -63,7 +64,7 @@ public sealed class GameHub(RoomManager rooms) : Hub<IGameClient>
         rooms.Track(Context.ConnectionId, room.Code);
 
         await Groups.AddToGroupAsync(Context.ConnectionId, room.Code);
-        await Clients.Group(room.Code).RoomUpdated(room.ToDto());
+        await Clients.Group(room.Code).RoomUpdated(room.ToDto(clock.GetUtcNow()));
 
         return new JoinResultDto(room.Code, player.Id);
     }

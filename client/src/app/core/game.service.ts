@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { ChatMessage, JoinResult, RoomState } from './contracts';
 
@@ -11,12 +11,27 @@ export class GameService {
   readonly chat = signal<ChatMessage[]>([]);
   readonly error = signal<string | null>(null);
 
+  /** Whole seconds left in the current phase, or null if the phase has no timer. */
+  readonly secondsLeft = computed(() => {
+    const endsAt = this.room()?.phaseEndsAt;
+    if (!endsAt) return null;
+    const serverNow = this.now() + this.clockOffset;
+    return Math.max(0, Math.ceil((Date.parse(endsAt) - serverNow) / 1000));
+  });
+
+  private readonly now = signal(Date.now());
+  /** Server time minus local time, measured on each RoomUpdated. */
+  private clockOffset = 0;
+
   private readonly connection = new signalR.HubConnectionBuilder()
     .withUrl(HUB_URL)
     .build();
 
   constructor() {
-    this.connection.on('RoomUpdated', (state: RoomState) => this.room.set(state));
+    this.connection.on('RoomUpdated', (state: RoomState) => {
+      this.clockOffset = Date.parse(state.serverNow) - Date.now();
+      this.room.set(state);
+    });
     this.connection.on('ChatMessage', (message: ChatMessage) => this.chat.update((c) => [...c, message]));
     this.connection.onclose(() => {
       this.room.set(null);
@@ -24,6 +39,8 @@ export class GameService {
       this.chat.set([]);
       this.error.set('Lost connection to the server. Join the room again.');
     });
+    // Drives the countdown. Cheap enough to leave running for the app's lifetime.
+    setInterval(() => this.now.set(Date.now()), 250);
   }
 
   createRoom(displayName: string) {

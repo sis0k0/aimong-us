@@ -2,7 +2,7 @@ using AImongUs.Server.Contracts;
 
 namespace AImongUs.Server.Game;
 
-public sealed class GameRoom(string code)
+public sealed class GameRoom(string code, GameOptions options)
 {
     public const int MinPlayers = 2;
     public const int MaxPlayers = 10;
@@ -64,7 +64,7 @@ public sealed class GameRoom(string code)
         lock (_gate) return _players.FirstOrDefault(p => p.ConnectionId == connectionId);
     }
 
-    public void Start(string requesterConnectionId)
+    public void Start(string requesterConnectionId, DateTimeOffset now)
     {
         lock (_gate)
         {
@@ -73,13 +73,52 @@ public sealed class GameRoom(string code)
             if (Phase != GamePhase.Lobby) throw new GameRuleException("The game has already started.");
             if (_players.Count < MinPlayers) throw new GameRuleException($"You need at least {MinPlayers} players to start.");
 
-            // TODO: add the AI player and drive phases with timers (see CLAUDE.md, next steps).
-            Phase = GamePhase.Activity;
+            // TODO: add the AI player (see CLAUDE.md, next steps).
             Round = 1;
+            EnterPhase(GamePhase.Activity, now);
         }
     }
 
-    public RoomStateDto ToDto()
+    /// <summary>Moves to the next phase if the current one has timed out. Returns true if the phase changed.</summary>
+    public bool Tick(DateTimeOffset now)
+    {
+        lock (_gate)
+        {
+            if (PhaseEndsAt is not { } endsAt || now < endsAt) return false;
+
+            switch (Phase)
+            {
+                case GamePhase.Activity: EnterPhase(GamePhase.Gallery, now); break;
+                case GamePhase.Gallery: EnterPhase(GamePhase.Meeting, now); break;
+                case GamePhase.Meeting: EnterPhase(GamePhase.Vote, now); break;
+                case GamePhase.Vote: EnterPhase(GamePhase.Reveal, now); break;
+                case GamePhase.Reveal when Round < options.MaxRounds:
+                    Round++;
+                    EnterPhase(GamePhase.Activity, now);
+                    break;
+                default: EnterPhase(GamePhase.GameOver, now); break;
+            }
+            return true;
+        }
+    }
+
+    // Callers must hold _gate.
+    private void EnterPhase(GamePhase phase, DateTimeOffset now)
+    {
+        Phase = phase;
+        var seconds = phase switch
+        {
+            GamePhase.Activity => options.ActivitySeconds,
+            GamePhase.Gallery => options.GallerySeconds,
+            GamePhase.Meeting => options.MeetingSeconds,
+            GamePhase.Vote => options.VoteSeconds,
+            GamePhase.Reveal => options.RevealSeconds,
+            _ => 0,
+        };
+        PhaseEndsAt = seconds > 0 ? now.AddSeconds(seconds) : null;
+    }
+
+    public RoomStateDto ToDto(DateTimeOffset now)
     {
         lock (_gate)
         {
@@ -88,6 +127,7 @@ public sealed class GameRoom(string code)
                 Phase,
                 Round,
                 PhaseEndsAt,
+                now,
                 _players.Select(p => new PlayerDto(p.Id, p.Color, p.IsHost, p.IsGhost)).ToList());
         }
     }

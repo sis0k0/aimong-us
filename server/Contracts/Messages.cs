@@ -22,6 +22,7 @@ public record RoomStateDto(
     GamePhase Phase,
     int Round,
     DateTimeOffset? PhaseEndsAt,
+    DateTimeOffset ServerNow, // lets clients correct for clock skew when showing countdowns
     IReadOnlyList<PlayerDto> Players);
 
 public record ChatMessageDto(string PlayerId, string Color, string Text, DateTimeOffset SentAt);
