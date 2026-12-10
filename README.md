@@ -21,27 +21,49 @@ A web-based social deduction game: players complete creative activities, discuss
 - Game over: when the AI is ejected or rounds run out. Real names are revealed.
 - AI player: every game gets one, with its own color and a made-up name. It answers prompts, chats in the Meeting (with a typing indicator, like humans) and votes, using Gemini on Vertex AI. It copies the humans' writing style and acts at human-looking moments.
 
-Not built yet: scoring, persistence, test bots. See "Next steps" in `CLAUDE.md`. See "Next steps" in `CLAUDE.md`.
+Not built yet: scoring, persistence, test bots. See "Next steps" in `CLAUDE.md`.
 
 ## Prerequisites
 
 - .NET 10 SDK
 - Node.js 24 (the version is pinned in `.nvmrc`; run `nvm use` in the repo root). The current Angular CLI doesn't support Node 23.
+- Google Cloud CLI (`gcloud`), for the AI player to use Gemini locally. Optional: without it, the AI uses canned answers.
 
 No global Angular CLI is needed; `npm start` uses the project's own copy.
 
 ## Run it
 
-Server, from the repo root:
+### Server
+
+1. **Google Cloud sign-in (once per machine)**, so the AI player can use Gemini. Use an account that has access to the `aimong-us-hack` project. Skip this if you're happy with canned AI answers (see below).
+
+   ```bash
+   gcloud auth application-default login
+   gcloud auth application-default set-quota-project aimong-us-hack
+   ```
+
+   The second command bills and rate-limits your local LLM calls to `aimong-us-hack`. Without it, they go to whatever project your local credentials were last set up with; if Vertex AI isn't enabled there, the AI silently falls back to canned answers.
+
+2. **Start the server**, from the repo root:
+
+   ```bash
+   cd server
+   dotnet run
+   ```
+
+   It listens on http://localhost:5080 (health check: http://localhost:5080/health). Local runs use short phase timers (see [Phase timers](#phase-timers)).
+
+3. **Check the AI is using Gemini.** Play a round: if the server logs `Vertex AI is unavailable` or `LLM call failed`, the AI is on canned answers. Re-run step 1, or check that your account can use Vertex AI in `aimong-us-hack`.
+
+To run without any LLM calls (for example, smoke tests, or to avoid billed calls), turn it off:
 
 ```bash
-cd server
-dotnet run
+Llm__Enabled=false dotnet run
 ```
 
-It listens on http://localhost:5080 (health check: http://localhost:5080/health).
+### Client
 
-Client, in a second terminal:
+In a second terminal:
 
 ```bash
 nvm use
@@ -75,7 +97,7 @@ Game__MeetingSeconds=30 dotnet run
 
 The AI calls Gemini through Vertex AI using Application Default Credentials, so there's no API key. Settings live under `Llm` in `server/appsettings.json` (`ProjectId`, `Location`, `Model`, `Enabled`).
 
-- **Locally**, to use the real LLM: run `gcloud auth application-default login` once, with an account that has access to the `aimong-us-hack` project.
+- **Locally**, to use the real LLM: sign in with Application Default Credentials and set the quota project, as described in [Run it](#server).
 - **Without Google credentials**, or with `Llm__Enabled=false`, the AI still plays using canned answers, so the game never stalls.
 - **On Cloud Run**, the service account needs the Vertex AI User role (`roles/aiplatform.user`).
 
