@@ -1,8 +1,9 @@
 import { Injectable, computed, signal } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
+import { environment } from '../../environments/environment';
 import { ChatMessage, JoinResult, RoomState } from './contracts';
 
-const HUB_URL = 'http://localhost:5080/hubs/game';
+const HUB_URL = environment.hubUrl;
 
 @Injectable({ providedIn: 'root' })
 export class GameService {

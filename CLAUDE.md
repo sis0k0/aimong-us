@@ -41,6 +41,15 @@ AImong Us is a web-based multiplayer social deduction game built for a hackathon
 - The server is the source of truth for phases and timers. Clients only render state and send actions.
 - Commit after every working step.
 
+## Deployment
+
+GCP/Firebase project `aimong-us-hack`. Live at https://aimong-us-hack.web.app.
+
+- Server: Cloud Run service `aimong-us-server` in `europe-west1` (https://aimong-us-server-770277822103.europe-west1.run.app). Max 1 instance with session affinity, because rooms live in memory. Allowed client origins come from `ClientOrigins__N` env vars. Redeploy from `server/`:
+  `gcloud run deploy aimong-us-server --source . --project aimong-us-hack --region europe-west1`
+- Client: Firebase Hosting. The production hub URL is in `client/src/environments/environment.ts`; `ng serve` uses `environment.development.ts` (localhost). Redeploy from the repo root:
+  `(cd client && npx ng build) && npx firebase-tools deploy --only hosting`
+
 ## Status
 
 Done:
@@ -61,7 +70,7 @@ Done:
 ## Next steps (in order)
 
 1. AI player (text only), then scoring.
-2. Test-bot mode: fake human players for testing with one browser.
-3. MongoDB persistence at phase changes.
-4. Rejoin after a dropped connection (players are currently removed on disconnect).
-5. Drawing rounds.
+1. Test-bot mode: fake human players for testing with one browser.
+1. MongoDB persistence at phase changes.
+1. Rejoin after a dropped connection (players are currently removed on disconnect).
+1. Drawing rounds.

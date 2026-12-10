@@ -6,7 +6,8 @@ A web-based social deduction game: players complete creative activities, discuss
 
 - `server/` ASP.NET Core (.NET 10) + SignalR game server. Holds all game state and drives phase timers; will run the AI player.
 - `client/` Angular app (standalone components, signals). Talks to the server only through `core/game.service.ts`.
-- `CLAUDE.md` game rules, architecture, conventions and the build plan for AI coding agents.
+- `CLAUDE.md` game rules, architecture, conventions, deployment and the build plan for AI coding agents.
+- `server/Dockerfile`, `firebase.json`, `.firebaserc` deployment config.
 
 ## What works so far
 
@@ -68,6 +69,10 @@ Phase lengths and the number of rounds live under `Game` in `server/appsettings.
 ```bash
 Game__MeetingSeconds=30 dotnet run
 ```
+
+## Deployment
+
+The game is live at https://aimong-us-hack.web.app (server on Cloud Run, client on Firebase Hosting). The client's production hub URL is in `client/src/environments/environment.ts`; `npm start` uses `environment.development.ts` (localhost). Redeploy commands are in `CLAUDE.md` under "Deployment".
 
 ## Tests
 
