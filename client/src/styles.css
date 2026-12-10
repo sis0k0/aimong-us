@@ -42,6 +42,7 @@ input, textarea {
   padding: 0.6rem 0.75rem;
 }
 textarea { resize: vertical; }
+input:disabled, textarea:disabled { opacity: 0.6; cursor: not-allowed; }
 
 button {
   font: inherit;

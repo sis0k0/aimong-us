@@ -43,7 +43,7 @@ public sealed class GameHub(RoomManager rooms, TimeProvider clock) : Hub<IGameCl
     public async Task SendChat(string text)
     {
         var room = CurrentRoom();
-        var player = room.FindByConnection(Context.ConnectionId) ?? throw new HubException("You're not in a room.");
+        var player = Rules(() => room.AuthorizeChat(Context.ConnectionId));
 
         text = (text ?? "").Trim();
         if (text.Length == 0) return;

@@ -86,10 +86,11 @@
           [value]="draft()"
           (input)="draft.set(value($event))"
           maxlength="300"
-          placeholder="Message the crew"
+          [placeholder]="chatOpen() ? 'Message the crew' : 'Chat opens during the meeting'"
+          [disabled]="!chatOpen()"
           aria-label="Chat message"
         />
-        <button type="submit" [disabled]="!draft().trim()">Send</button>
+        <button type="submit" [disabled]="!chatOpen() || !draft().trim()">Send</button>
       </form>
     </section>
   } @else {

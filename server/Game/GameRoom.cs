@@ -67,6 +67,19 @@ public sealed class GameRoom(string code, GameOptions options)
         lock (_gate) return _players.FirstOrDefault(p => p.ConnectionId == connectionId);
     }
 
+    /// <summary>Returns the sender if chat is open right now (Lobby and Meeting only).</summary>
+    public Player AuthorizeChat(string connectionId)
+    {
+        lock (_gate)
+        {
+            var player = _players.FirstOrDefault(p => p.ConnectionId == connectionId)
+                ?? throw new GameRuleException("You're not in this room.");
+            if (Phase is not (GamePhase.Lobby or GamePhase.Meeting))
+                throw new GameRuleException("Chat opens during the meeting.");
+            return player;
+        }
+    }
+
     public void Start(string requesterConnectionId, DateTimeOffset now)
     {
         lock (_gate)

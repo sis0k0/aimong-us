@@ -46,6 +46,7 @@ AImong Us is a web-based multiplayer social deduction game built for a hackathon
 Done:
 - Rooms: create and join by 4-letter code, random crew colors, host assignment and handover, lobby chat, host starts the game.
 - Phase state machine: `PhaseTicker` (hosted service, 250ms) calls `GameRoom.Tick`, which advances Activity → Gallery → Meeting → Vote → Reveal and loops rounds until `MaxRounds`, then `GameOver`. `RoomStateDto.ServerNow` lets clients correct countdowns for clock skew.
+- Chat: `GameRoom.AuthorizeChat` allows it only in Lobby and Meeting; the client disables the input otherwise. Ghosts can chat.
 - Text activity: `SubmitEntry` (editable until time's up; phase ends early once everyone has answered), prompts from `Game/Prompts.cs`, rounds and entries kept in `GameRoom._rounds` for the whole game. Entries are hidden until Gallery, then shown shuffled.
 
 ## Dev notes
@@ -58,10 +59,9 @@ Done:
 
 ## Next steps (in order)
 
-1. Meeting phase chat (chat only allowed in Lobby and Meeting).
-2. Vote and Reveal: `CastVote(suspectId, bestEntryId)`, ejection, ghosts.
-3. AI player (text only), then scoring.
-4. Test-bot mode: fake human players for testing with one browser.
-5. MongoDB persistence at phase changes.
-6. Rejoin after a dropped connection (players are currently removed on disconnect).
-7. Drawing rounds.
+1. Vote and Reveal: `CastVote(suspectId, bestEntryId)`, ejection, ghosts.
+2. AI player (text only), then scoring.
+3. Test-bot mode: fake human players for testing with one browser.
+4. MongoDB persistence at phase changes.
+5. Rejoin after a dropped connection (players are currently removed on disconnect).
+6. Drawing rounds.

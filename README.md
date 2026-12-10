@@ -11,11 +11,12 @@ A web-based social deduction game: players complete creative activities, discuss
 ## What works so far
 
 - Create or join a room with a 4-letter code; each player gets a random crew color, and real names stay hidden.
-- Lobby chat, host assignment and handover; the host starts the game (2+ players).
+- Host assignment and handover; the host starts the game (2+ players).
+- Chat in the Lobby and during the Meeting only (the input is disabled in other phases).
 - Server-timed rounds: Activity → Gallery → Meeting → Vote → Reveal, repeated for `MaxRounds`, then Game Over. The client shows a countdown.
 - Text activity: everyone answers the same prompt (editable until time's up). The phase ends early once everyone has answered. The Gallery shows all answers by color in shuffled order.
 
-Not built yet: meeting-only chat, voting and ejection, the AI player, scoring, persistence. See "Next steps" in `CLAUDE.md`.
+Not built yet: voting and ejection, the AI player, scoring, persistence. See "Next steps" in `CLAUDE.md`.
 
 ## Prerequisites
 

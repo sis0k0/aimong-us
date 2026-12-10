@@ -22,6 +22,12 @@ export class Lobby {
     () => this.game.room()?.players.find((p) => p.id === this.game.playerId()) ?? null,
   );
 
+  /** Mirrors the server rule so the input can be disabled; the server still enforces it. */
+  protected readonly chatOpen = computed(() => {
+    const phase = this.game.room()?.phase;
+    return phase === 'Lobby' || phase === 'Meeting';
+  });
+
   protected readonly canJoin = computed(() => this.name().trim().length > 0 && this.code().trim().length === 4);
 
   protected create() {
@@ -39,7 +45,7 @@ export class Lobby {
   protected async send(event: Event) {
     event.preventDefault();
     const text = this.draft().trim();
-    if (!text) return;
+    if (!text || !this.chatOpen()) return;
     this.draft.set('');
     await this.game.sendChat(text);
   }
