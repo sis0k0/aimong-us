@@ -4,51 +4,70 @@ A web-based social deduction game: players complete creative activities, discuss
 
 ## Structure
 
-- `server/` ASP.NET Core + SignalR game server (holds all game state, will run the AI player)
-- `client/` Angular app (created in step 2 below)
-- `client-starter/` lobby and SignalR service files to copy into the Angular app
-- `CLAUDE.md` project spec and conventions for AI coding agents
+- `server/` ASP.NET Core (.NET 10) + SignalR game server. Holds all game state and drives phase timers; will run the AI player.
+- `client/` Angular app (standalone components, signals). Talks to the server only through `core/game.service.ts`.
+- `CLAUDE.md` game rules, architecture, conventions and the build plan for AI coding agents.
+
+## What works so far
+
+- Create or join a room with a 4-letter code; each player gets a random crew color, and real names stay hidden.
+- Lobby chat, host assignment and handover; the host starts the game (2+ players).
+- Server-timed rounds: Activity → Gallery → Meeting → Vote → Reveal, repeated for `MaxRounds`, then Game Over. The client shows a countdown.
+- Text activity: everyone answers the same prompt (editable until time's up). The phase ends early once everyone has answered. The Gallery shows all answers by color in shuffled order.
+
+Not built yet: meeting-only chat, voting and ejection, the AI player, scoring, persistence. See "Next steps" in `CLAUDE.md`.
 
 ## Prerequisites
 
 - .NET 10 SDK
-- Node.js LTS and the Angular CLI (`npm i -g @angular/cli`)
+- Node.js 24 (the version is pinned in `.nvmrc`; run `nvm use` in the repo root). The current Angular CLI doesn't support Node 23.
 
-## 1. Run the server
+No global Angular CLI is needed; `npm start` uses the project's own copy.
+
+## Run it
+
+Server, from the repo root:
 
 ```bash
 cd server
 dotnet run
 ```
 
-The server listens on http://localhost:5080. Check http://localhost:5080/health.
+It listens on http://localhost:5080 (health check: http://localhost:5080/health).
 
-## 2. Create the Angular client (one time)
-
-From the repo root:
+Client, in a second terminal:
 
 ```bash
-ng new client --style=css --ssr=false --skip-git
+nvm use
 cd client
-npm install @microsoft/signalr
-```
-
-Then copy the starter files in and remove the starter folder:
-
-```bash
-cp -r ../client-starter/src/app/* src/app/
-rm -rf ../client-starter
-```
-
-Finally, show the lobby: in `src/app/app.ts` add `Lobby` (from `./lobby/lobby`) to the component's `imports`, and replace the contents of `src/app/app.html` with `<app-lobby />`.
-
-(Or ask your coding agent to do step 2; the instructions are in CLAUDE.md.)
-
-## 3. Run the client
-
-```bash
-cd client
-ng serve
+npm install   # first time only
+npm start
 ```
 
 Open http://localhost:4200 in two browser windows, create a room in one and join it from the other.
+
+## Phase timers
+
+Phase lengths and the number of rounds live under `Game` in `server/appsettings.json`:
+
+| Setting | Default | Development |
+| --- | --- | --- |
+| `MaxRounds` | 3 | 3 |
+| `ActivitySeconds` | 60 | 10 |
+| `GallerySeconds` | 15 | 5 |
+| `MeetingSeconds` | 60 | 15 |
+| `VoteSeconds` | 20 | 10 |
+| `RevealSeconds` | 8 | 5 |
+
+`dotnet run` uses the Development environment, so `appsettings.Development.json` applies the short timers locally. To override one for a single run, use an environment variable with a double underscore:
+
+```bash
+Game__MeetingSeconds=30 dotnet run
+```
+
+## Tests
+
+```bash
+cd client
+npm test
+```
