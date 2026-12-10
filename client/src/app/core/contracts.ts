@@ -7,7 +7,7 @@ export interface Player {
   color: string;
   isHost: boolean;
   isGhost: boolean;
-  /** True once the player has answered during the current Activity. */
+  /** True once the player has acted in the current phase: answered in Activity, voted in Vote. */
   hasSubmitted: boolean;
 }
 
@@ -30,6 +30,39 @@ export interface RoomState {
   prompt: string | null;
   /** Empty until the Gallery opens. */
   entries: Entry[];
+  /** The last vote's outcome; set in Reveal and GameOver. */
+  reveal: Reveal | null;
+  /** Set only in GameOver. */
+  gameOver: GameOver | null;
+}
+
+export interface VoteCount {
+  id: string;
+  votes: number;
+}
+
+/** Outcome of a round's vote. ejectedPlayerId is null when nobody was ejected (tie or skips won). */
+export interface Reveal {
+  ejectedPlayerId: string | null;
+  ejectedWasAi: boolean;
+  /** Votes per player id, most first. */
+  suspectVotes: VoteCount[];
+  skips: number;
+  /** Votes per entry id, most first. */
+  bestEntryVotes: VoteCount[];
+}
+
+/** Real names and the AI's identity. Only ever sent once the game has ended. */
+export interface UnmaskedPlayer {
+  id: string;
+  color: string;
+  realName: string;
+  isAi: boolean;
+}
+
+export interface GameOver {
+  aiCaught: boolean;
+  players: UnmaskedPlayer[];
 }
 
 export interface ChatMessage {

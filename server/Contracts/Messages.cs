@@ -15,7 +15,7 @@ public enum GamePhase
 }
 
 /// <summary>What other players can see about a player. Never includes real names or roles.</summary>
-/// <param name="HasSubmitted">True once the player has answered during the current Activity.</param>
+/// <param name="HasSubmitted">True once the player has acted in the current phase: answered in Activity, voted in Vote.</param>
 public record PlayerDto(string Id, string Color, bool IsHost, bool IsGhost, bool HasSubmitted);
 
 /// <summary>An answer shown in the Gallery. Identified by color through PlayerId.</summary>
@@ -29,7 +29,26 @@ public record RoomStateDto(
     DateTimeOffset ServerNow, // lets clients correct for clock skew when showing countdowns
     IReadOnlyList<PlayerDto> Players,
     string? Prompt, // current round's prompt; null in the Lobby
-    IReadOnlyList<EntryDto> Entries); // empty until the Gallery opens
+    IReadOnlyList<EntryDto> Entries, // empty until the Gallery opens
+    RevealDto? Reveal, // the last vote's outcome; set in Reveal and GameOver
+    GameOverDto? GameOver); // set only in GameOver
+
+public record VoteCountDto(string Id, int Votes);
+
+/// <summary>Outcome of a round's vote. EjectedPlayerId is null when nobody was ejected (tie or skips won).</summary>
+/// <param name="SuspectVotes">Votes per player id, most first.</param>
+/// <param name="BestEntryVotes">Votes per entry id, most first.</param>
+public record RevealDto(
+    string? EjectedPlayerId,
+    bool EjectedWasAi,
+    IReadOnlyList<VoteCountDto> SuspectVotes,
+    int Skips,
+    IReadOnlyList<VoteCountDto> BestEntryVotes);
+
+/// <summary>Real names and the AI's identity. Only ever sent once the game has ended.</summary>
+public record UnmaskedPlayerDto(string Id, string Color, string RealName, bool IsAi);
+
+public record GameOverDto(bool AiCaught, IReadOnlyList<UnmaskedPlayerDto> Players);
 
 public record ChatMessageDto(string PlayerId, string Color, string Text, DateTimeOffset SentAt);
 

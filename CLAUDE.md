@@ -36,7 +36,7 @@ AImong Us is a web-based multiplayer social deduction game built for a hackathon
 
 - Contracts change in both `server/Contracts/Messages.cs` and `client/src/app/core/contracts.ts` in the same change.
 - Enums go over the wire as strings, properties as camelCase.
-- `PlayerDto` must never expose real names, `IsAi`, or roles to clients.
+- `PlayerDto` must never expose real names, `IsAi`, or roles to clients. The only exceptions: `RevealDto.EjectedWasAi` (for the ejected player) and `GameOverDto`, sent only in `GameOver`.
 - Rule violations throw `GameRuleException` in game code; the hub turns them into `HubException` so the message reaches the player.
 - The server is the source of truth for phases and timers. Clients only render state and send actions.
 - Commit after every working step.
@@ -47,6 +47,7 @@ Done:
 - Rooms: create and join by 4-letter code, random crew colors, host assignment and handover, lobby chat, host starts the game.
 - Phase state machine: `PhaseTicker` (hosted service, 250ms) calls `GameRoom.Tick`, which advances Activity → Gallery → Meeting → Vote → Reveal and loops rounds until `MaxRounds`, then `GameOver`. `RoomStateDto.ServerNow` lets clients correct countdowns for clock skew.
 - Chat: `GameRoom.AuthorizeChat` allows it only in Lobby and Meeting; the client disables the input otherwise. Ghosts can chat.
+- Voting: `CastVote(suspectId, bestEntryId)`; null suspect = skip, ghosts must pass null. Ballots are editable and the phase ends early once everyone has voted. `TallyVotes` runs when Vote ends: a unique leader with more votes than skips is ejected (becomes a ghost); a tie or skip win ejects nobody. Ejecting the AI sets `AiEjected` and goes to `GameOver` after Reveal. `PlayerDto.HasSubmitted` means "acted this phase" (answered or voted).
 - Text activity: `SubmitEntry` (editable until time's up; phase ends early once everyone has answered), prompts from `Game/Prompts.cs`, rounds and entries kept in `GameRoom._rounds` for the whole game. Entries are hidden until Gallery, then shown shuffled.
 
 ## Dev notes
@@ -59,9 +60,8 @@ Done:
 
 ## Next steps (in order)
 
-1. Vote and Reveal: `CastVote(suspectId, bestEntryId)`, ejection, ghosts.
-2. AI player (text only), then scoring.
-3. Test-bot mode: fake human players for testing with one browser.
-4. MongoDB persistence at phase changes.
-5. Rejoin after a dropped connection (players are currently removed on disconnect).
-6. Drawing rounds.
+1. AI player (text only), then scoring.
+2. Test-bot mode: fake human players for testing with one browser.
+3. MongoDB persistence at phase changes.
+4. Rejoin after a dropped connection (players are currently removed on disconnect).
+5. Drawing rounds.

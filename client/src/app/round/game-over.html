@@ -1,0 +1,30 @@
+@if (result(); as r) {
+  <section class="panel">
+    <p class="verdict" [class.caught]="r.aiCaught">
+      @if (r.aiCaught) {
+        The crew caught the AI!
+      } @else if (hasAi()) {
+        The AI survived.
+      } @else {
+        Game over. (No AI this game yet.)
+      }
+    </p>
+
+    <h2 class="heading">Who was who</h2>
+    <ul class="unmasked">
+      @for (p of r.players; track p.id) {
+        <li>
+          <span class="visor" [style.background]="colors[p.color]"></span>
+          {{ p.color }}
+          <strong>{{ p.realName }}</strong>
+          @if (p.isAi) {
+            <span class="tag ai">AI</span>
+          }
+          @if (p.id === game.playerId()) {
+            <span class="tag">you</span>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}

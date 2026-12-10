@@ -40,6 +40,16 @@ public sealed class GameHub(RoomManager rooms, TimeProvider clock) : Hub<IGameCl
         await Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
     }
 
+    /// <param name="suspectId">Player you think is the AI, or null to skip. Ghosts must pass null.</param>
+    /// <param name="bestEntryId">Entry you liked best, or null.</param>
+    public async Task CastVote(string? suspectId, string? bestEntryId)
+    {
+        var room = CurrentRoom();
+        var now = clock.GetUtcNow();
+        Rules(() => room.CastVote(Context.ConnectionId, suspectId, bestEntryId, now));
+        await Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
+    }
+
     public async Task SendChat(string text)
     {
         var room = CurrentRoom();

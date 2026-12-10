@@ -19,6 +19,9 @@ export class GameService {
     return Math.max(0, Math.ceil((Date.parse(endsAt) - serverNow) / 1000));
   });
 
+  /** The current player, or null if not in a room. */
+  readonly me = computed(() => this.room()?.players.find((p) => p.id === this.playerId()) ?? null);
+
   private readonly now = signal(Date.now());
   /** Server time minus local time, measured on each RoomUpdated. */
   private clockOffset = 0;
@@ -57,6 +60,11 @@ export class GameService {
 
   submitEntry(text: string) {
     return this.call(() => this.connection.invoke('SubmitEntry', text));
+  }
+
+  /** suspectId null means skip (and is required for ghosts). */
+  castVote(suspectId: string | null, bestEntryId: string | null) {
+    return this.call(() => this.connection.invoke('CastVote', suspectId, bestEntryId));
   }
 
   sendChat(text: string) {

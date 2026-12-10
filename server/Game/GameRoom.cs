@@ -18,6 +18,7 @@ public sealed class GameRoom(string code, GameOptions options)
     public GamePhase Phase { get; private set; } = GamePhase.Lobby;
     public int Round { get; private set; }
     public DateTimeOffset? PhaseEndsAt { get; private set; }
+    public bool AiEjected { get; private set; }
 
     private Round? CurrentRound => _rounds.Count > 0 ? _rounds[^1] : null;
 
@@ -109,8 +110,11 @@ public sealed class GameRoom(string code, GameOptions options)
                     break;
                 case GamePhase.Gallery: EnterPhase(GamePhase.Meeting, now); break;
                 case GamePhase.Meeting: EnterPhase(GamePhase.Vote, now); break;
-                case GamePhase.Vote: EnterPhase(GamePhase.Reveal, now); break;
-                case GamePhase.Reveal when Round < options.MaxRounds:
+                case GamePhase.Vote:
+                    CurrentRound!.Result = TallyVotes(CurrentRound);
+                    EnterPhase(GamePhase.Reveal, now);
+                    break;
+                case GamePhase.Reveal when !AiEjected && Round < options.MaxRounds:
                     StartRound(now);
                     break;
                 default: EnterPhase(GamePhase.GameOver, now); break;
@@ -141,6 +145,81 @@ public sealed class GameRoom(string code, GameOptions options)
             // The ticker moves everyone on to the Gallery on its next tick.
             if (_players.All(p => round.Entries.ContainsKey(p.Id))) PhaseEndsAt = now;
         }
+    }
+
+    /// <summary>
+    /// Saves or replaces the player's ballot. Living players vote for a suspect (null skips);
+    /// ghosts only vote for the best entry. Ends the phase early once everyone has voted.
+    /// </summary>
+    public void CastVote(string connectionId, string? suspectId, string? bestEntryId, DateTimeOffset now)
+    {
+        lock (_gate)
+        {
+            var voter = _players.FirstOrDefault(p => p.ConnectionId == connectionId)
+                ?? throw new GameRuleException("You're not in this room.");
+            if (Phase != GamePhase.Vote) throw new GameRuleException("Voting hasn't started.");
+
+            if (suspectId is not null)
+            {
+                if (voter.IsGhost) throw new GameRuleException("Ghosts can only vote for the best entry.");
+                if (suspectId == voter.Id) throw new GameRuleException("You can't vote for yourself.");
+                var suspect = _players.FirstOrDefault(p => p.Id == suspectId)
+                    ?? throw new GameRuleException("That player isn't in the game.");
+                if (suspect.IsGhost) throw new GameRuleException("That player has already been ejected.");
+            }
+
+            var round = CurrentRound!;
+            if (bestEntryId is not null)
+            {
+                var entry = round.Entries.Values.FirstOrDefault(e => e.Id == bestEntryId)
+                    ?? throw new GameRuleException("That entry doesn't exist.");
+                if (entry.PlayerId == voter.Id) throw new GameRuleException("You can't vote for your own entry.");
+            }
+
+            round.Votes[voter.Id] = new Ballot(suspectId, bestEntryId);
+
+            // The ticker moves everyone on to the Reveal on its next tick.
+            if (_players.All(p => round.Votes.ContainsKey(p.Id))) PhaseEndsAt = now;
+        }
+    }
+
+    // Callers must hold _gate. A tie for most votes, or skips matching the top count, ejects nobody.
+    private RevealResult TallyVotes(Round round)
+    {
+        var living = _players.Where(p => !p.IsGhost).Select(p => p.Id).ToHashSet();
+        var suspectBallots = round.Votes
+            .Where(v => living.Contains(v.Key))
+            .Select(v => v.Value.SuspectId)
+            .ToList();
+
+        var suspectVotes = suspectBallots
+            .OfType<string>()
+            .Where(living.Contains)
+            .GroupBy(id => id)
+            .ToDictionary(g => g.Key, g => g.Count());
+        var skips = suspectBallots.Count(id => id is null);
+
+        var bestEntryVotes = round.Votes.Values
+            .Select(v => v.BestEntryId)
+            .OfType<string>()
+            .GroupBy(id => id)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        Player? ejected = null;
+        if (suspectVotes.Count > 0)
+        {
+            var top = suspectVotes.Values.Max();
+            var leaders = suspectVotes.Where(kv => kv.Value == top).ToList();
+            if (leaders.Count == 1 && top > skips) ejected = _players.First(p => p.Id == leaders[0].Key);
+        }
+
+        if (ejected is not null)
+        {
+            ejected.IsGhost = true;
+            if (ejected.IsAi) AiEjected = true;
+        }
+
+        return new RevealResult(ejected?.Id, ejected?.IsAi ?? false, suspectVotes, skips, bestEntryVotes);
     }
 
     // Callers must hold _gate.
@@ -183,13 +262,35 @@ public sealed class GameRoom(string code, GameOptions options)
                 Round,
                 PhaseEndsAt,
                 now,
-                _players.Select(p => new PlayerDto(
-                    p.Id, p.Color, p.IsHost, p.IsGhost,
-                    Phase == GamePhase.Activity && CurrentRound!.Entries.ContainsKey(p.Id))).ToList(),
+                _players.Select(p => new PlayerDto(p.Id, p.Color, p.IsHost, p.IsGhost, HasActed(p))).ToList(),
                 CurrentRound?.Prompt,
                 EntriesVisible
                     ? CurrentRound!.GalleryOrder.Select(e => new EntryDto(e.Id, e.PlayerId, e.Text)).ToList()
-                    : []);
+                    : [],
+                Phase is GamePhase.Reveal or GamePhase.GameOver && CurrentRound?.Result is { } result
+                    ? new RevealDto(
+                        result.EjectedPlayerId,
+                        result.EjectedWasAi,
+                        ToCounts(result.SuspectVotes),
+                        result.Skips,
+                        ToCounts(result.BestEntryVotes))
+                    : null,
+                Phase == GamePhase.GameOver
+                    ? new GameOverDto(
+                        AiEjected,
+                        _players.Select(p => new UnmaskedPlayerDto(p.Id, p.Color, p.RealName, p.IsAi)).ToList())
+                    : null);
         }
     }
+
+    // Callers must hold _gate.
+    private bool HasActed(Player p) => Phase switch
+    {
+        GamePhase.Activity => CurrentRound!.Entries.ContainsKey(p.Id),
+        GamePhase.Vote => CurrentRound!.Votes.ContainsKey(p.Id),
+        _ => false,
+    };
+
+    private static List<VoteCountDto> ToCounts(IReadOnlyDictionary<string, int> votes) =>
+        votes.OrderByDescending(kv => kv.Value).Select(kv => new VoteCountDto(kv.Key, kv.Value)).ToList();
 }

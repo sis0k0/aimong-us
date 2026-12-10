@@ -1,0 +1,64 @@
+<section class="panel">
+  @if (isGhost()) {
+    <p class="hint">You're a ghost. You can't vote for the AI, but you still pick the best entry.</p>
+  } @else {
+    <h2 class="heading">Who's the AI?</h2>
+    <div class="choices" role="radiogroup" aria-label="Suspect">
+      @for (p of suspects(); track p.id) {
+        <button
+          type="button"
+          class="choice"
+          role="radio"
+          [attr.aria-checked]="suspect() === p.id"
+          [class.picked]="suspect() === p.id"
+          (click)="suspect.set(p.id)"
+        >
+          <span class="visor" [style.background]="colors[p.color]"></span>
+          {{ p.color }}
+        </button>
+      }
+      <button
+        type="button"
+        class="choice"
+        role="radio"
+        [attr.aria-checked]="suspect() === 'skip'"
+        [class.picked]="suspect() === 'skip'"
+        (click)="suspect.set('skip')"
+      >
+        Skip
+      </button>
+    </div>
+  }
+
+  <h2 class="heading">Best entry @if (!isGhost()) { <span class="hint">(optional)</span> }</h2>
+  <ul class="entries" role="radiogroup" aria-label="Best entry">
+    @for (e of entries(); track e.id) {
+      @let color = colorOf(e.playerId);
+      <li>
+        <button
+          type="button"
+          class="entry pickable"
+          role="radio"
+          [attr.aria-checked]="bestEntry() === e.id"
+          [class.picked]="bestEntry() === e.id"
+          (click)="bestEntry.set(bestEntry() === e.id ? null : e.id)"
+        >
+          <span class="entry-text">{{ e.text }}</span>
+          <span class="entry-by">
+            <span class="visor" [style.background]="color ? colors[color] : 'transparent'"></span>
+            {{ color ?? 'Left the game' }}
+          </span>
+        </button>
+      </li>
+    } @empty {
+      <li class="muted">No other entries this round.</li>
+    }
+  </ul>
+
+  <button class="emergency" (click)="submit()" [disabled]="!canSubmit()">
+    {{ voted() ? 'Change vote' : 'Lock in vote' }}
+  </button>
+  @if (voted()) {
+    <p class="hint">Vote locked in. You can change it until time runs out.</p>
+  }
+</section>

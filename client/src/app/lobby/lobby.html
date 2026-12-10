@@ -29,7 +29,7 @@
 
       <ul class="crew">
         @for (p of room.players; track p.id) {
-          <li>
+          <li [class.ghost]="p.isGhost">
             <span class="visor" [style.background]="colors[p.color]"></span>
             {{ p.color }}
             @if (p.isHost) {
@@ -38,8 +38,11 @@
             @if (p.id === game.playerId()) {
               <span class="tag">you</span>
             }
+            @if (p.isGhost) {
+              <span class="tag">ghost</span>
+            }
             @if (p.hasSubmitted) {
-              <span class="done" aria-label="answered">✓</span>
+              <span class="done" [attr.aria-label]="room.phase === 'Vote' ? 'voted' : 'answered'">✓</span>
             }
           </li>
         }
@@ -63,10 +66,13 @@
         <app-gallery />
       }
       @case ('Vote') {
-        <app-gallery />
+        <app-vote />
       }
       @case ('Reveal') {
-        <app-gallery />
+        <app-reveal />
+      }
+      @case ('GameOver') {
+        <app-game-over />
       }
     }
 

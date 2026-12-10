@@ -1,0 +1,48 @@
+@if (reveal(); as r) {
+  <section class="panel">
+    @if (ejectedColor(); as color) {
+      <p class="verdict">
+        <span class="visor big" [style.background]="colors[color]"></span>
+        {{ color }} was ejected.
+      </p>
+      <p class="verdict-sub" [class.caught]="r.ejectedWasAi">
+        {{ color }} {{ r.ejectedWasAi ? 'was the AI!' : 'was not the AI.' }}
+      </p>
+    } @else {
+      <p class="verdict">No one was ejected.</p>
+      <p class="verdict-sub">{{ r.suspectVotes.length === 0 && r.skips === 0 ? 'Nobody voted.' : 'Tied vote, or skip won.' }}</p>
+    }
+
+    <ul class="tally" aria-label="Votes">
+      @for (v of r.suspectVotes; track v.id) {
+        @let color = colorOf(v.id);
+        <li>
+          <span class="visor" [style.background]="color ? colors[color] : 'transparent'"></span>
+          {{ color ?? 'Left the game' }}
+          <strong>{{ v.votes }}</strong>
+        </li>
+      }
+      @if (r.skips > 0) {
+        <li>Skip <strong>{{ r.skips }}</strong></li>
+      }
+    </ul>
+  </section>
+
+  @if (bestEntries().length > 0) {
+    <section class="panel">
+      <h2 class="heading">Best entry</h2>
+      <ul class="entries">
+        @for (e of bestEntries(); track e.id) {
+          @let color = colorOf(e.playerId);
+          <li class="entry" [style.border-color]="color ? colors[color] : null">
+            <p class="entry-text">{{ e.text }}</p>
+            <p class="entry-by">
+              <span class="visor" [style.background]="color ? colors[color] : 'transparent'"></span>
+              {{ color ?? 'Left the game' }} · {{ e.votes }} {{ e.votes === 1 ? 'vote' : 'votes' }}
+            </p>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

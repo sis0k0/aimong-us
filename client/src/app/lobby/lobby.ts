@@ -3,10 +3,13 @@ import { CREW_COLORS } from '../core/crew-colors';
 import { GameService } from '../core/game.service';
 import { Activity } from '../round/activity';
 import { Gallery } from '../round/gallery';
+import { GameOver } from '../round/game-over';
+import { Reveal } from '../round/reveal';
+import { Vote } from '../round/vote';
 
 @Component({
   selector: 'app-lobby',
-  imports: [Activity, Gallery],
+  imports: [Activity, Gallery, Vote, Reveal, GameOver],
   templateUrl: './lobby.html',
   styleUrl: './lobby.css',
 })
@@ -18,9 +21,7 @@ export class Lobby {
   protected readonly code = signal('');
   protected readonly draft = signal('');
 
-  protected readonly me = computed(
-    () => this.game.room()?.players.find((p) => p.id === this.game.playerId()) ?? null,
-  );
+  protected readonly me = this.game.me;
 
   /** Mirrors the server rule so the input can be disabled; the server still enforces it. */
   protected readonly chatOpen = computed(() => {

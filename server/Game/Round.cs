@@ -9,7 +9,24 @@ public sealed class Round(int number, string prompt)
     /// <summary>Entries keyed by player id. Order is shuffled when the Gallery opens.</summary>
     public Dictionary<string, Entry> Entries { get; } = [];
     public List<Entry> GalleryOrder { get; set; } = [];
+
+    /// <summary>Ballots keyed by voter id. Hidden until Reveal.</summary>
+    public Dictionary<string, Ballot> Votes { get; } = [];
+
+    /// <summary>Set when the Vote phase ends.</summary>
+    public RevealResult? Result { get; set; }
 }
+
+/// <param name="SuspectId">Who the voter thinks is the AI, or null to skip. Always null for ghosts.</param>
+/// <param name="BestEntryId">The entry the voter liked best, or null.</param>
+public sealed record Ballot(string? SuspectId, string? BestEntryId);
+
+public sealed record RevealResult(
+    string? EjectedPlayerId,
+    bool EjectedWasAi,
+    IReadOnlyDictionary<string, int> SuspectVotes,
+    int Skips,
+    IReadOnlyDictionary<string, int> BestEntryVotes);
 
 public sealed class Entry
 {
