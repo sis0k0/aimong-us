@@ -41,6 +41,15 @@ AImong Us is a web-based multiplayer social deduction game built for a hackathon
 - The server is the source of truth for phases and timers. Clients only render state and send actions.
 - Commit after every working step.
 
+## Deployment
+
+GCP/Firebase project `aimong-us-hack`. Live at https://aimong-us-hack.web.app.
+
+- Server: Cloud Run service `aimong-us-server` in `europe-west1` (https://aimong-us-server-770277822103.europe-west1.run.app). Max 1 instance with session affinity, because rooms live in memory. Allowed client origins come from `ClientOrigins__N` env vars. Redeploy from `server/`:
+  `gcloud run deploy aimong-us-server --source . --project aimong-us-hack --region europe-west1`
+- Client: Firebase Hosting. The production hub URL is in `client/src/environments/environment.ts`; `ng serve` uses `environment.development.ts` (localhost). Redeploy from the repo root:
+  `(cd client && npx ng build) && npx firebase-tools deploy --only hosting`
+
 ## Status
 
 Done: create and join rooms by 4-letter code, random crew colors, host assignment and handover, lobby chat, host can start the game (moves to `Activity`, round 1).
