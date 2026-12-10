@@ -49,13 +49,12 @@ Not yet tested by a human: this scaffold was written without compiling. If the f
 
 ## Next steps (in order)
 
-1. If `client/` doesn't exist: run `ng new client --style=css --ssr=false --skip-git`, `npm install @microsoft/signalr`, copy `client-starter/src/app/*` into `client/src/app/`, delete `client-starter/`, and render `<app-lobby />` from the root component.
-2. Phase state machine with server-side timers (a hosted service ticking rooms), setting `PhaseEndsAt` and broadcasting `RoomUpdated` on each change. Client shows a countdown.
-3. One text activity: `SubmitEntry`, prompt from a hard-coded list, Gallery shows entries by color.
-4. Meeting phase chat (chat only allowed in Lobby and Meeting).
-5. Vote and Reveal: `CastVote(suspectId, bestEntryId)`, ejection, ghosts.
-6. AI player (text only), then scoring.
-7. Test-bot mode: fake human players for testing with one browser.
-8. MongoDB persistence at phase changes.
-9. Rejoin after a dropped connection (players are currently removed on disconnect).
-10. Drawing rounds.
+1. Phase state machine with server-side timers (a hosted service ticking rooms), setting `PhaseEndsAt` and broadcasting `RoomUpdated` on each change. Client shows a countdown.
+1. One text activity: `SubmitEntry`, prompt from a hard-coded list, Gallery shows entries by color.
+1. Meeting phase chat (chat only allowed in Lobby and Meeting).
+1. Vote and Reveal: `CastVote(suspectId, bestEntryId)`, ejection, ghosts.
+1. AI player (text only), then scoring.
+1. Test-bot mode: fake human players for testing with one browser.
+1. MongoDB persistence at phase changes.
+1. Rejoin after a dropped connection (players are currently removed on disconnect).
+1. Drawing rounds.

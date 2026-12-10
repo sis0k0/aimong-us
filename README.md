@@ -14,7 +14,7 @@ A web-based social deduction game: players complete creative activities, discuss
 - .NET 10 SDK
 - Node.js LTS and the Angular CLI (`npm i -g @angular/cli`)
 
-## 1. Run the server
+## Run the server
 
 ```bash
 cd server
@@ -23,30 +23,10 @@ dotnet run
 
 The server listens on http://localhost:5080. Check http://localhost:5080/health.
 
-## 2. Create the Angular client (one time)
-
-From the repo root:
+## Run the client
 
 ```bash
-ng new client --style=css --ssr=false --skip-git
-cd client
-npm install @microsoft/signalr
-```
-
-Then copy the starter files in and remove the starter folder:
-
-```bash
-cp -r ../client-starter/src/app/* src/app/
-rm -rf ../client-starter
-```
-
-Finally, show the lobby: in `src/app/app.ts` add `Lobby` (from `./lobby/lobby`) to the component's `imports`, and replace the contents of `src/app/app.html` with `<app-lobby />`.
-
-(Or ask your coding agent to do step 2; the instructions are in CLAUDE.md.)
-
-## 3. Run the client
-
-```bash
+npm i -g @angular/cli
 cd client
 ng serve
 ```
