@@ -4,11 +4,9 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace AImongUs.Server.Hubs;
 
-public sealed class GameHub(RoomManager rooms, TimeProvider clock) : Hub<IGameClient>
+public sealed class GameHub(RoomManager rooms, GameActions actions, TimeProvider clock) : Hub<IGameClient>
 {
     private const int MaxNameLength = 20;
-    private const int MaxChatLength = 300;
-    private const int MaxEntryLength = 200;
 
     public Task<JoinResultDto> CreateRoom(string displayName) =>
         Join(rooms.CreateRoom(), displayName);
@@ -27,41 +25,20 @@ public sealed class GameHub(RoomManager rooms, TimeProvider clock) : Hub<IGameCl
         await Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
     }
 
-    public async Task SubmitEntry(string text)
-    {
-        var room = CurrentRoom();
-
-        text = (text ?? "").Trim();
-        if (text.Length == 0) throw new HubException("Write something first.");
-        if (text.Length > MaxEntryLength) text = text[..MaxEntryLength];
-
-        var now = clock.GetUtcNow();
-        Rules(() => room.SubmitEntry(Context.ConnectionId, text, now));
-        await Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
-    }
+    public Task SubmitEntry(string text) =>
+        Rules(() => actions.SubmitEntry(CurrentRoom(), Context.ConnectionId, text));
 
     /// <param name="suspectId">Player you think is the AI, or null to skip. Ghosts must pass null.</param>
     /// <param name="bestEntryId">Entry you liked best, or null.</param>
-    public async Task CastVote(string? suspectId, string? bestEntryId)
-    {
-        var room = CurrentRoom();
-        var now = clock.GetUtcNow();
-        Rules(() => room.CastVote(Context.ConnectionId, suspectId, bestEntryId, now));
-        await Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
-    }
+    public Task CastVote(string? suspectId, string? bestEntryId) =>
+        Rules(() => actions.CastVote(CurrentRoom(), Context.ConnectionId, suspectId, bestEntryId));
 
-    public async Task SendChat(string text)
-    {
-        var room = CurrentRoom();
-        var player = Rules(() => room.AuthorizeChat(Context.ConnectionId));
+    public Task SendChat(string text) =>
+        Rules(() => actions.SendChat(CurrentRoom(), Context.ConnectionId, text));
 
-        text = (text ?? "").Trim();
-        if (text.Length == 0) return;
-        if (text.Length > MaxChatLength) text = text[..MaxChatLength];
-
-        await Clients.Group(room.Code).ChatMessage(
-            new ChatMessageDto(player.Id, player.Color, text, DateTimeOffset.UtcNow));
-    }
+    /// <summary>Call while the player is typing in chat (clients throttle this to every couple of seconds).</summary>
+    public Task Typing() =>
+        rooms.RoomFor(Context.ConnectionId) is { } room ? actions.Typing(room, Context.ConnectionId) : Task.CompletedTask;
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
@@ -104,4 +81,10 @@ public sealed class GameHub(RoomManager rooms, TimeProvider clock) : Hub<IGameCl
     }
 
     private static void Rules(Action action) => Rules(() => { action(); return 0; });
+
+    private static async Task Rules(Func<Task> action)
+    {
+        try { await action(); }
+        catch (GameRuleException ex) { throw new HubException(ex.Message); }
+    }
 }

@@ -1,0 +1,36 @@
+using AImongUs.Server.Contracts;
+
+namespace AImongUs.Server.Game;
+
+/// <summary>A read-only snapshot of a room from the AI player's point of view.</summary>
+public sealed record AiView(
+    GamePhase Phase,
+    int Round,
+    DateTimeOffset PhaseStartedAt,
+    DateTimeOffset? PhaseEndsAt,
+    string ConnectionId,
+    string PlayerId,
+    string Color,
+    bool IsGhost,
+    string? Prompt,
+    bool HasSubmitted,
+    bool AllHumansSubmitted,
+    bool HasVoted,
+    bool AllHumansVoted,
+    IReadOnlyList<AiViewPlayer> LivingHumans,
+    IReadOnlyList<AiViewEntry> Entries,
+    /// <summary>Recent things humans wrote (entries and chat), for style mimicry.</summary>
+    IReadOnlyList<string> HumanSamples,
+    /// <summary>Total chat messages so far in the game; grows by one per message.</summary>
+    int ChatCount,
+    /// <summary>This round's chat (the Meeting).</summary>
+    IReadOnlyList<AiViewChat> RoundChat);
+
+public sealed record AiViewPlayer(string Id, string Color);
+
+public sealed record AiViewEntry(string Id, string PlayerId, string Text);
+
+public sealed record AiViewChat(string PlayerId, string Color, bool IsAi, string Text);
+
+/// <summary>A chat message kept for the AI's context. Round 0 is the Lobby.</summary>
+public sealed record ChatRecord(string PlayerId, string Color, bool IsAi, string Text, int Round, DateTimeOffset SentAt);

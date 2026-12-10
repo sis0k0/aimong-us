@@ -59,4 +59,6 @@ public interface IGameClient
 {
     Task RoomUpdated(RoomStateDto state);
     Task ChatMessage(ChatMessageDto message);
+    /// <summary>A player is typing in chat. Clients show an indicator for a few seconds after each event.</summary>
+    Task PlayerTyping(string playerId);
 }

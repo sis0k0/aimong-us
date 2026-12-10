@@ -87,10 +87,19 @@
           <li class="muted">No messages yet. Say hi, or accuse someone.</li>
         }
       </ol>
+      <p class="typing" aria-live="polite">
+        @if (game.typingColors(); as typing) {
+          @if (typing.length === 1) {
+            {{ typing[0] }} is typing…
+          } @else if (typing.length > 1) {
+            {{ typing.join(', ') }} are typing…
+          }
+        }
+      </p>
       <form class="send" (submit)="send($event)">
         <input
           [value]="draft()"
-          (input)="draft.set(value($event))"
+          (input)="draft.set(value($event)); game.typing()"
           maxlength="300"
           [placeholder]="chatOpen() ? 'Message the crew' : 'Chat opens during the meeting'"
           [disabled]="!chatOpen()"

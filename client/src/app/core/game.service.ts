@@ -4,6 +4,10 @@ import { environment } from '../../environments/environment';
 import { ChatMessage, JoinResult, RoomState } from './contracts';
 
 const HUB_URL = environment.hubUrl;
+/** How long a typing indicator stays up after the last typing event. */
+const TYPING_SHOWN_MS = 3000;
+/** Minimum gap between our own typing events. */
+const TYPING_SEND_GAP_MS = 2000;
 
 @Injectable({ providedIn: 'root' })
 export class GameService {
@@ -23,7 +27,20 @@ export class GameService {
   /** The current player, or null if not in a room. */
   readonly me = computed(() => this.room()?.players.find((p) => p.id === this.playerId()) ?? null);
 
+  /** Colors of other players typing in chat right now. */
+  readonly typingColors = computed(() => {
+    const now = this.now();
+    const players = this.room()?.players ?? [];
+    return Object.entries(this.typingUntil())
+      .filter(([, until]) => until > now)
+      .map(([id]) => players.find((p) => p.id === id)?.color)
+      .filter((c): c is string => !!c);
+  });
+
   private readonly now = signal(Date.now());
+  /** playerId -> local time until which they count as typing. */
+  private readonly typingUntil = signal<Record<string, number>>({});
+  private lastTypingSent = 0;
   /** Server time minus local time, measured on each RoomUpdated. */
   private clockOffset = 0;
 
@@ -36,7 +53,13 @@ export class GameService {
       this.clockOffset = Date.parse(state.serverNow) - Date.now();
       this.room.set(state);
     });
-    this.connection.on('ChatMessage', (message: ChatMessage) => this.chat.update((c) => [...c, message]));
+    this.connection.on('ChatMessage', (message: ChatMessage) => {
+      this.chat.update((c) => [...c, message]);
+      this.typingUntil.update(({ [message.playerId]: _, ...rest }) => rest);
+    });
+    this.connection.on('PlayerTyping', (playerId: string) =>
+      this.typingUntil.update((t) => ({ ...t, [playerId]: Date.now() + TYPING_SHOWN_MS })),
+    );
     this.connection.onclose(() => {
       this.room.set(null);
       this.playerId.set(null);
@@ -68,7 +91,16 @@ export class GameService {
     return this.call(() => this.connection.invoke('CastVote', suspectId, bestEntryId));
   }
 
+  /** Call on every keystroke in chat; sends at most one event every couple of seconds. */
+  typing() {
+    const now = Date.now();
+    if (now - this.lastTypingSent < TYPING_SEND_GAP_MS) return;
+    this.lastTypingSent = now;
+    this.connection.invoke('Typing').catch(() => {});
+  }
+
   sendChat(text: string) {
+    this.lastTypingSent = 0;
     return this.call(() => this.connection.invoke('SendChat', text));
   }
 

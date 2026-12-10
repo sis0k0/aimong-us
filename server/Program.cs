@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using AImongUs.Server.Ai;
 using AImongUs.Server.Game;
 using AImongUs.Server.Hubs;
 
@@ -11,7 +12,13 @@ builder.Services
 builder.Services.Configure<GameOptions>(builder.Configuration.GetSection(GameOptions.Section));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<RoomManager>();
+builder.Services.AddSingleton<GameActions>();
 builder.Services.AddHostedService<PhaseTicker>();
+
+builder.Services.Configure<LlmOptions>(builder.Configuration.GetSection(LlmOptions.Section));
+builder.Services.AddSingleton<ILlmClient, VertexLlmClient>();
+builder.Services.AddSingleton<AiWriter>();
+builder.Services.AddHostedService<AiPlayerService>();
 
 var clientOrigins = builder.Configuration.GetSection("ClientOrigins").Get<string[]>() ?? ["http://localhost:4200"];
 builder.Services.AddCors(o => o.AddPolicy("client", p => p

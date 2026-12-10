@@ -5,7 +5,12 @@ namespace AImongUs.Server.Game;
 public sealed class GameRoom(string code, GameOptions options)
 {
     public const int MinPlayers = 2;
+    /// <summary>Includes the AI, so at most MaxPlayers - 1 humans can join.</summary>
     public const int MaxPlayers = 10;
+
+    // Shown as the AI's "real name" at Game Over, like a human's.
+    private static readonly string[] AiNames =
+        ["Sam", "Alex", "Jordan", "Riley", "Casey", "Morgan", "Jamie", "Taylor", "Robin", "Charlie"];
 
     private static readonly string[] Colors =
         ["Red", "Blue", "Green", "Pink", "Orange", "Yellow", "Cyan", "Lime", "Purple", "White"];
@@ -13,18 +18,26 @@ public sealed class GameRoom(string code, GameOptions options)
     private readonly Lock _gate = new();
     private readonly List<Player> _players = [];
     private readonly List<Round> _rounds = [];
+    private readonly List<ChatRecord> _chat = [];
 
     public string Code { get; } = code;
     public GamePhase Phase { get; private set; } = GamePhase.Lobby;
     public int Round { get; private set; }
     public DateTimeOffset? PhaseEndsAt { get; private set; }
+    public DateTimeOffset PhaseStartedAt { get; private set; }
     public bool AiEjected { get; private set; }
 
     private Round? CurrentRound => _rounds.Count > 0 ? _rounds[^1] : null;
 
+    /// <summary>True when no humans are left (the AI alone doesn't keep a room alive).</summary>
     public bool IsEmpty
     {
-        get { lock (_gate) return _players.Count == 0; }
+        get { lock (_gate) return _players.All(p => p.IsAi); }
+    }
+
+    public bool HasAi
+    {
+        get { lock (_gate) return _players.Any(p => p.IsAi); }
     }
 
     public Player AddPlayer(string connectionId, string realName)
@@ -32,7 +45,7 @@ public sealed class GameRoom(string code, GameOptions options)
         lock (_gate)
         {
             if (Phase != GamePhase.Lobby) throw new GameRuleException("That game has already started.");
-            if (_players.Count >= MaxPlayers) throw new GameRuleException("That room is full.");
+            if (_players.Count >= MaxPlayers - 1) throw new GameRuleException("That room is full.");
 
             var freeColors = Colors.Except(_players.Select(p => p.Color)).ToArray();
             var player = new Player
@@ -68,16 +81,28 @@ public sealed class GameRoom(string code, GameOptions options)
         lock (_gate) return _players.FirstOrDefault(p => p.ConnectionId == connectionId);
     }
 
-    /// <summary>Returns the sender if chat is open right now (Lobby and Meeting only).</summary>
-    public Player AuthorizeChat(string connectionId)
+    private bool ChatOpen => Phase is GamePhase.Lobby or GamePhase.Meeting;
+
+    /// <summary>Records a chat message if chat is open right now (Lobby and Meeting only).</summary>
+    public ChatMessageDto AddChat(string connectionId, string text, DateTimeOffset now)
     {
         lock (_gate)
         {
             var player = _players.FirstOrDefault(p => p.ConnectionId == connectionId)
                 ?? throw new GameRuleException("You're not in this room.");
-            if (Phase is not (GamePhase.Lobby or GamePhase.Meeting))
-                throw new GameRuleException("Chat opens during the meeting.");
-            return player;
+            if (!ChatOpen) throw new GameRuleException("Chat opens during the meeting.");
+
+            _chat.Add(new ChatRecord(player.Id, player.Color, player.IsAi, text, Round, now));
+            return new ChatMessageDto(player.Id, player.Color, text, now);
+        }
+    }
+
+    /// <summary>The player, if they may show a typing indicator right now; otherwise null.</summary>
+    public Player? TypingPlayer(string connectionId)
+    {
+        lock (_gate)
+        {
+            return ChatOpen ? _players.FirstOrDefault(p => p.ConnectionId == connectionId) : null;
         }
     }
 
@@ -90,7 +115,7 @@ public sealed class GameRoom(string code, GameOptions options)
             if (Phase != GamePhase.Lobby) throw new GameRuleException("The game has already started.");
             if (_players.Count < MinPlayers) throw new GameRuleException($"You need at least {MinPlayers} players to start.");
 
-            // TODO: add the AI player (see CLAUDE.md, next steps).
+            AddAiPlayer();
             StartRound(now);
         }
     }
@@ -222,6 +247,67 @@ public sealed class GameRoom(string code, GameOptions options)
         return new RevealResult(ejected?.Id, ejected?.IsAi ?? false, suspectVotes, skips, bestEntryVotes);
     }
 
+    // Callers must hold _gate. The AI uses a fake connection id and acts through the same methods as humans.
+    private void AddAiPlayer()
+    {
+        var freeColors = Colors.Except(_players.Select(p => p.Color)).ToArray();
+        var id = Guid.NewGuid().ToString("N")[..8];
+        var takenNames = _players.Select(p => p.RealName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var names = AiNames.Where(n => !takenNames.Contains(n)).DefaultIfEmpty("Sam").ToArray();
+
+        // Insert at a random position so the AI isn't always last in the crew list.
+        _players.Insert(Random.Shared.Next(_players.Count + 1), new Player
+        {
+            Id = id,
+            ConnectionId = $"ai:{id}",
+            RealName = names[Random.Shared.Next(names.Length)],
+            Color = freeColors[Random.Shared.Next(freeColors.Length)],
+            IsAi = true,
+        });
+    }
+
+    /// <summary>Everything the AI may know right now: what a client can see, plus its own identity.</summary>
+    public AiView? GetAiView()
+    {
+        lock (_gate)
+        {
+            var ai = _players.FirstOrDefault(p => p.IsAi);
+            if (ai is null) return null;
+
+            var round = CurrentRound;
+            var humans = _players.Where(p => !p.IsAi).ToList();
+            var samples = _rounds
+                .SelectMany(r => r.Entries.Values)
+                .Where(e => humans.Any(h => h.Id == e.PlayerId))
+                .Select(e => e.Text)
+                .Concat(_chat.Where(c => !c.IsAi).Select(c => c.Text))
+                .TakeLast(20)
+                .ToList();
+
+            return new AiView(
+                Phase,
+                Round,
+                PhaseStartedAt,
+                PhaseEndsAt,
+                ai.ConnectionId,
+                ai.Id,
+                ai.Color,
+                ai.IsGhost,
+                round?.Prompt,
+                round is not null && round.Entries.ContainsKey(ai.Id),
+                round is not null && humans.All(h => round.Entries.ContainsKey(h.Id)),
+                round is not null && round.Votes.ContainsKey(ai.Id),
+                round is not null && humans.All(h => round.Votes.ContainsKey(h.Id)),
+                _players.Where(p => !p.IsAi && !p.IsGhost).Select(p => new AiViewPlayer(p.Id, p.Color)).ToList(),
+                EntriesVisible && round is not null
+                    ? round.GalleryOrder.Select(e => new AiViewEntry(e.Id, e.PlayerId, e.Text)).ToList()
+                    : [],
+                samples,
+                _chat.Count,
+                _chat.Where(c => c.Round == Round).Select(c => new AiViewChat(c.PlayerId, c.Color, c.IsAi, c.Text)).ToList());
+        }
+    }
+
     // Callers must hold _gate.
     private void StartRound(DateTimeOffset now)
     {
@@ -237,6 +323,7 @@ public sealed class GameRoom(string code, GameOptions options)
     private void EnterPhase(GamePhase phase, DateTimeOffset now)
     {
         Phase = phase;
+        PhaseStartedAt = now;
         var seconds = phase switch
         {
             GamePhase.Activity => options.ActivitySeconds,

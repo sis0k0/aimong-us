@@ -19,8 +19,9 @@ A web-based social deduction game: players complete creative activities, discuss
 - Voting: living players vote for who they think is the AI (or skip); everyone, including ghosts, can pick a best entry. Votes can be changed until time's up, and the phase ends early once everyone has voted.
 - Reveal: the most-voted player is ejected and becomes a ghost. A tie, or skips matching the top count, ejects nobody. Shows vote counts and the best entry.
 - Game over: when the AI is ejected or rounds run out. Real names are revealed.
+- AI player: every game gets one, with its own color and a made-up name. It answers prompts, chats in the Meeting (with a typing indicator, like humans) and votes, using Gemini on Vertex AI. It copies the humans' writing style and acts at human-looking moments.
 
-Not built yet: the AI player (so for now every game runs out of rounds), scoring, persistence. See "Next steps" in `CLAUDE.md`.
+Not built yet: scoring, persistence, test bots. See "Next steps" in `CLAUDE.md`. See "Next steps" in `CLAUDE.md`.
 
 ## Prerequisites
 
@@ -69,6 +70,14 @@ Phase lengths and the number of rounds live under `Game` in `server/appsettings.
 ```bash
 Game__MeetingSeconds=30 dotnet run
 ```
+
+## AI player and Google Cloud
+
+The AI calls Gemini through Vertex AI using Application Default Credentials, so there's no API key. Settings live under `Llm` in `server/appsettings.json` (`ProjectId`, `Location`, `Model`, `Enabled`).
+
+- **Locally**, to use the real LLM: run `gcloud auth application-default login` once, with an account that has access to the `aimong-us-hack` project.
+- **Without Google credentials**, or with `Llm__Enabled=false`, the AI still plays using canned answers, so the game never stalls.
+- **On Cloud Run**, the service account needs the Vertex AI User role (`roles/aiplatform.user`).
 
 ## Deployment
 

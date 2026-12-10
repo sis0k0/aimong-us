@@ -7,4 +7,8 @@
     <RootNamespace>AImongUs.Server</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Google.Cloud.AIPlatform.V1" Version="3.80.0" />
+  </ItemGroup>
+
 </Project>

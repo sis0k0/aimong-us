@@ -47,6 +47,7 @@ GCP/Firebase project `aimong-us-hack`. Live at https://aimong-us-hack.web.app.
 
 - Server: Cloud Run service `aimong-us-server` in `europe-west1` (https://aimong-us-server-770277822103.europe-west1.run.app). Max 1 instance with session affinity, because rooms live in memory. Allowed client origins come from `ClientOrigins__N` env vars. Redeploy from `server/`:
   `gcloud run deploy aimong-us-server --source . --project aimong-us-hack --region europe-west1`
+- LLM: Gemini on Vertex AI via Application Default Credentials (no API key). The Cloud Run service account needs `roles/aiplatform.user`.
 - Client: Firebase Hosting. The production hub URL is in `client/src/environments/environment.ts`; `ng serve` uses `environment.development.ts` (localhost). Redeploy from the repo root:
   `(cd client && npx ng build) && npx firebase-tools deploy --only hosting`
 
@@ -57,6 +58,9 @@ Done:
 - Phase state machine: `PhaseTicker` (hosted service, 250ms) calls `GameRoom.Tick`, which advances Activity → Gallery → Meeting → Vote → Reveal and loops rounds until `MaxRounds`, then `GameOver`. `RoomStateDto.ServerNow` lets clients correct countdowns for clock skew.
 - Chat: `GameRoom.AuthorizeChat` allows it only in Lobby and Meeting; the client disables the input otherwise. Ghosts can chat.
 - Voting: `CastVote(suspectId, bestEntryId)`; null suspect = skip, ghosts must pass null. Ballots are editable and the phase ends early once everyone has voted. `TallyVotes` runs when Vote ends: a unique leader with more votes than skips is ejected (becomes a ghost); a tie or skip win ejects nobody. Ejecting the AI sets `AiEjected` and goes to `GameOver` after Reveal. `PlayerDto.HasSubmitted` means "acted this phase" (answered or voted).
+- AI player (text only): `GameRoom.Start` adds one AI (`IsAi`, fake `ai:` connection id, random color and name). `Ai/AiPlayerService` steps one `AiBrain` per room every 300ms using `GameRoom.GetAiView()` (only what a client could see, plus its own identity). It acts through `Game/GameActions`, the same code the hub uses, so its broadcasts look identical to a human's. Behaviour: answers at 35-80% of the Activity timer (or 2-6s after all humans have answered); replies to ~1 in 3 chat messages (85% when its color is mentioned) with read and typing delays and `PlayerTyping` events; votes with the crowd (the most-mentioned human) at 30-75% of the Vote timer. `Ai/AiWriter` builds the Gemini prompts from recent human entries and chat and post-processes output (lowercase/periods to match the humans, occasional typo). If the LLM is off or failing, it falls back to `Prompts.Fallbacks` and canned chat lines.
+- Typing indicator: clients call `Typing()` (throttled to every 2s) while typing in chat, and the server sends `PlayerTyping` to everyone else. Humans need it too, so it doesn't give the AI away.
+- `GameRoom.IsEmpty` ignores the AI. At most `MaxPlayers - 1` humans can join, leaving a slot for the AI.
 - Text activity: `SubmitEntry` (editable until time's up; phase ends early once everyone has answered), prompts from `Game/Prompts.cs`, rounds and entries kept in `GameRoom._rounds` for the whole game. Entries are hidden until Gallery, then shown shuffled.
 
 ## Dev notes
@@ -64,12 +68,13 @@ Done:
 - Node 24 (`.nvmrc`). The current Angular CLI doesn't support Node 23. Use `npx ng ...`; there is no global CLI.
 - `appsettings.Development.json` shortens phase timers; settings live under `Game` (`GameOptions`).
 - Shared styles (theme variables, `.panel`, buttons, inputs, `.visor`, `.tag`) are in `client/src/styles.css`. Component CSS holds only that component's layout.
+- Smoke tests should set `Llm__Enabled=false` so they don't make billed Vertex AI calls with the developer's gcloud credentials.
 - When smoke-testing, run a separate server on port 5081 and stop it by PID. Port 5080 may be the human's own running server.
 - Keep `README.md` up to date in the same commit as setup or feature changes.
 
 ## Next steps (in order)
 
-1. AI player (text only), then scoring.
+1. Scoring (see Game rules), shown at Reveal and Game Over.
 1. Test-bot mode: fake human players for testing with one browser.
 1. MongoDB persistence at phase changes.
 1. Rejoin after a dropped connection (players are currently removed on disconnect).
