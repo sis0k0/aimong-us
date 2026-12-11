@@ -9,7 +9,10 @@
     @for (e of game.room()?.entries; track e.id) {
       @let color = colorOf(e.playerId);
       <li class="entry" [style.border-color]="color ? colors[color] : null">
-        <p class="entry-text">
+        @if (e.drawing; as drawing) {
+          <app-drawing-view [drawing]="drawing" [label]="'Drawing by ' + (color ?? 'a player who left')" />
+        }
+        <p class="entry-text" [hidden]="e.drawing">
           @if (e.isCorrect !== null) {
             <span class="mark" [class.right]="e.isCorrect" [attr.aria-label]="e.isCorrect ? 'correct' : 'wrong'">{{ e.isCorrect ? '✓' : '✗' }}</span>
           }

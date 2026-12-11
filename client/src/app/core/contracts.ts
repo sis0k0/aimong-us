@@ -1,7 +1,18 @@
 // Keep in sync with server/Contracts/Messages.cs.
 
 /** What players do in a round's Activity phase. */
-export type ActivityKind = 'Write' | 'Quiz';
+export type ActivityKind = 'Draw' | 'Write' | 'Quiz';
+
+/** One pen stroke. Points are flattened [x0, y0, x1, y1, ...] on a 1000 x 750 canvas, origin top-left. */
+export interface Stroke {
+  color: string;
+  width: number;
+  points: number[];
+}
+
+export interface Drawing {
+  strokes: Stroke[];
+}
 
 export type GamePhase = 'Lobby' | 'Activity' | 'Gallery' | 'Meeting' | 'Vote' | 'Reveal' | 'GameOver';
 
@@ -18,7 +29,10 @@ export interface Player {
 export interface Entry {
   id: string;
   playerId: string;
+  /** The answer; empty for drawings. */
   text: string;
+  /** Draw rounds only. */
+  drawing: Drawing | null;
   /** Quiz rounds only: whether the answer was right. Null otherwise. */
   isCorrect: boolean | null;
 }

@@ -14,7 +14,7 @@ public sealed class VertexLlmClient(IOptions<LlmOptions> options, ILogger<Vertex
     private PredictionServiceClient? _client;
     private bool _unavailable;
 
-    public async Task<string?> CompleteAsync(string system, string prompt, CancellationToken cancellationToken = default)
+    public async Task<string?> CompleteAsync(string system, string prompt, CancellationToken cancellationToken = default, int maxTokens = 200, bool json = false)
     {
         if (!_options.Enabled || string.IsNullOrWhiteSpace(_options.ProjectId)) return null;
 
@@ -26,7 +26,12 @@ public sealed class VertexLlmClient(IOptions<LlmOptions> options, ILogger<Vertex
             Model = $"projects/{_options.ProjectId}/locations/{_options.Location}/publishers/google/models/{_options.Model}",
             SystemInstruction = new Content { Parts = { new Part { Text = system } } },
             Contents = { new Content { Role = "user", Parts = { new Part { Text = prompt } } } },
-            GenerationConfig = new GenerationConfig { Temperature = 1.0f, MaxOutputTokens = 200 },
+            GenerationConfig = new GenerationConfig
+            {
+                Temperature = 1.0f,
+                MaxOutputTokens = maxTokens,
+                ResponseMimeType = json ? "application/json" : "text/plain",
+            },
         };
 
         try

@@ -40,6 +40,8 @@ public sealed class Entry
     public required string Id { get; init; }
     public required string PlayerId { get; init; }
     public required string Text { get; set; }
+    /// <summary>Draw rounds only.</summary>
+    public DrawingDto? Drawing { get; set; }
     /// <summary>Quiz rounds only: whether the answer was right.</summary>
     public bool? IsCorrect { get; set; }
 }

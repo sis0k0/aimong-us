@@ -1,25 +1,35 @@
 <section class="panel">
-  <p class="kind">{{ kindLabel() }}</p>
+  <p class="kind">{{ kind() }}</p>
   <p class="prompt">{{ game.room()?.prompt }}</p>
 
-  <form class="answer" (submit)="submit($event)">
-    <textarea
-      [rows]="isQuiz() ? 1 : 3"
-      [value]="draft()"
-      (input)="draft.set(value($event))"
-      [attr.maxlength]="maxLength"
-      placeholder="Your answer"
-      aria-label="Your answer"
-    ></textarea>
+  @if (kind() === 'Draw') {
+    <app-draw-pad [(strokes)]="strokes" />
     <div class="answer-foot">
-      <span class="hint">{{ draft().length }}/{{ maxLength }}</span>
-      <button type="submit" class="emergency" [disabled]="!draft().trim()">
-        {{ submitted() ? 'Update answer' : 'Submit' }}
+      <span class="hint">Keep it simple, you're on the clock.</span>
+      <button type="button" class="emergency" (click)="submitDrawing()" [disabled]="strokes().length === 0">
+        {{ submitted() ? 'Update drawing' : 'Submit' }}
       </button>
     </div>
-  </form>
+  } @else {
+    <form class="answer" (submit)="submit($event)">
+      <textarea
+        [rows]="kind() === 'Quiz' ? 1 : 3"
+        [value]="draft()"
+        (input)="draft.set(value($event))"
+        [attr.maxlength]="maxLength"
+        placeholder="Your answer"
+        aria-label="Your answer"
+      ></textarea>
+      <div class="answer-foot">
+        <span class="hint">{{ draft().length }}/{{ maxLength }}</span>
+        <button type="submit" class="emergency" [disabled]="!draft().trim()">
+          {{ submitted() ? 'Update answer' : 'Submit' }}
+        </button>
+      </div>
+    </form>
+  }
 
   @if (submitted()) {
-    <p class="hint">Sent. Waiting on {{ waitingOn() }} more. You can still edit until time runs out.</p>
+    <p class="hint">Sent. Waiting on {{ waitingOn() }} more. You can still change it until time runs out.</p>
   }
 </section>

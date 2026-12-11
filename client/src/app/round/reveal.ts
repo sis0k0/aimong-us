@@ -1,9 +1,11 @@
 import { Component, computed, inject } from '@angular/core';
 import { CREW_COLORS } from '../core/crew-colors';
 import { GameService } from '../core/game.service';
+import { DrawingView } from './drawing-view';
 
 @Component({
   selector: 'app-reveal',
+  imports: [DrawingView],
   templateUrl: './reveal.html',
   styleUrl: './round.css',
 })

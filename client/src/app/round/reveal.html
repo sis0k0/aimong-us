@@ -49,7 +49,11 @@
         @for (e of bestEntries(); track e.id) {
           @let color = colorOf(e.playerId);
           <li class="entry" [style.border-color]="color ? colors[color] : null">
-            <p class="entry-text">{{ e.text }}</p>
+            @if (e.drawing; as drawing) {
+              <app-drawing-view [drawing]="drawing" />
+            } @else {
+              <p class="entry-text">{{ e.text }}</p>
+            }
             <p class="entry-by">
               <span class="visor" [style.background]="color ? colors[color] : 'transparent'"></span>
               {{ color ?? 'Left the game' }} · {{ e.votes }} {{ e.votes === 1 ? 'vote' : 'votes' }}

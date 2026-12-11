@@ -24,6 +24,37 @@ public sealed class GameActions(IHubContext<GameHub, IGameClient> hub, TimeProvi
         await hub.Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
     }
 
+    public async Task SubmitDrawing(GameRoom room, string connectionId, DrawingDto? drawing)
+    {
+        var clean = Sanitize(drawing);
+        var now = clock.GetUtcNow();
+        room.SubmitDrawing(connectionId, clean, now);
+        await hub.Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
+    }
+
+    /// <summary>Clamps coordinates and widths, maps unknown colors to the first pen color, and enforces size limits.</summary>
+    public static DrawingDto Sanitize(DrawingDto? drawing)
+    {
+        var strokes = (drawing?.Strokes ?? [])
+            .Where(s => s?.Points is { Count: >= 2 })
+            .ToList();
+        if (strokes.Count == 0) throw new GameRuleException("Draw something first.");
+        if (strokes.Count > DrawingLimits.MaxStrokes) throw new GameRuleException("That drawing has too many strokes.");
+        if (strokes.Sum(s => s.Points.Count / 2) > DrawingLimits.MaxPoints) throw new GameRuleException("That drawing is too detailed.");
+
+        return new DrawingDto(strokes.Select(s =>
+        {
+            var points = new int[s.Points.Count / 2 * 2];
+            for (var i = 0; i < points.Length; i += 2)
+            {
+                points[i] = Math.Clamp(s.Points[i], 0, DrawingLimits.Width);
+                points[i + 1] = Math.Clamp(s.Points[i + 1], 0, DrawingLimits.Height);
+            }
+            var color = DrawingLimits.Palette.Contains(s.Color?.ToLowerInvariant()) ? s.Color!.ToLowerInvariant() : DrawingLimits.Palette[0];
+            return new StrokeDto(color, Math.Clamp(s.Width, DrawingLimits.MinStrokeWidth, DrawingLimits.MaxStrokeWidth), points);
+        }).ToList());
+    }
+
     public async Task CastVote(GameRoom room, string connectionId, string? suspectId, string? bestEntryId)
     {
         var now = clock.GetUtcNow();

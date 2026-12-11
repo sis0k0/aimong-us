@@ -17,8 +17,31 @@ public enum GamePhase
 /// <summary>What players do in a round's Activity phase.</summary>
 public enum ActivityKind
 {
+    Draw,
     Write,
     Quiz
+}
+
+/// <summary>
+/// One pen stroke. Points are flattened [x0, y0, x1, y1, ...] on a canvas
+/// <see cref="DrawingLimits.Width"/> x <see cref="DrawingLimits.Height"/>, origin top-left.
+/// </summary>
+public record StrokeDto(string Color, int Width, IReadOnlyList<int> Points);
+
+public record DrawingDto(IReadOnlyList<StrokeDto> Strokes);
+
+public static class DrawingLimits
+{
+    public const int Width = 1000;
+    public const int Height = 750;
+    public const int MaxStrokes = 300;
+    public const int MaxPoints = 6000;
+    public const int MinStrokeWidth = 2;
+    public const int MaxStrokeWidth = 40;
+
+    /// <summary>Pen colors. Keep in sync with PALETTE in client/src/app/core/drawing.ts.</summary>
+    public static readonly string[] Palette =
+        ["#1d1d1f", "#e5484d", "#3e63dd", "#30a46c", "#ffc53d", "#f76b15", "#8e4ec6", "#ffffff"];
 }
 
 /// <summary>What other players can see about a player. Never includes real names or roles.</summary>
@@ -26,8 +49,10 @@ public enum ActivityKind
 public record PlayerDto(string Id, string Color, bool IsHost, bool IsGhost, bool HasSubmitted);
 
 /// <summary>An answer shown in the Gallery. Identified by color through PlayerId.</summary>
+/// <param name="Text">The answer; empty for drawings.</param>
+/// <param name="Drawing">Draw rounds only.</param>
 /// <param name="IsCorrect">Quiz rounds only: whether the answer was right. Null otherwise.</param>
-public record EntryDto(string Id, string PlayerId, string Text, bool? IsCorrect);
+public record EntryDto(string Id, string PlayerId, string Text, DrawingDto? Drawing, bool? IsCorrect);
 
 public record RoomStateDto(
     string Code,

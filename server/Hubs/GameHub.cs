@@ -28,6 +28,9 @@ public sealed class GameHub(RoomManager rooms, GameActions actions, TimeProvider
     public Task SubmitEntry(string text) =>
         Rules(() => actions.SubmitEntry(CurrentRoom(), Context.ConnectionId, text));
 
+    public Task SubmitDrawing(DrawingDto drawing) =>
+        Rules(() => actions.SubmitDrawing(CurrentRoom(), Context.ConnectionId, drawing));
+
     /// <param name="suspectId">Player you think is the AI, or null to skip. Ghosts must pass null.</param>
     /// <param name="bestEntryId">Entry you liked best, or null.</param>
     public Task CastVote(string? suspectId, string? bestEntryId) =>

@@ -7,7 +7,7 @@ namespace AImongUs.Server.Ai;
 /// Decides what one room's AI player does and when. <see cref="Step"/> is called a few times a second;
 /// slow work (LLM calls, typing delays) runs in background tasks so the loop never blocks.
 /// </summary>
-public sealed class AiBrain(GameRoom room, GameActions actions, AiWriter writer, ILogger logger, CancellationToken stopping)
+public sealed class AiBrain(GameRoom room, GameActions actions, AiWriter writer, AiDoodler doodler, ILogger logger, CancellationToken stopping)
 {
     private const double ReplyChance = 0.33;
     private const double MentionedReplyChance = 0.85;
@@ -18,7 +18,8 @@ public sealed class AiBrain(GameRoom room, GameActions actions, AiWriter writer,
     private (GamePhase Phase, int Round) _seen;
 
     // Activity
-    private Task<string>? _entry;
+    /// <summary>The prepared submission (text or drawing), ready to send at the chosen moment.</summary>
+    private Task<Func<Task>>? _entry;
     private DateTimeOffset _submitAt;
     private bool _submitting;
 
@@ -58,7 +59,7 @@ public sealed class AiBrain(GameRoom room, GameActions actions, AiWriter writer,
         {
             case GamePhase.Activity:
                 // Start writing straight away; submit later at a human-looking moment.
-                _entry = writer.WriteEntryAsync(view, stopping);
+                _entry = PrepareEntryAsync(view);
                 _submitAt = PointInPhase(view, 0.35, 0.8);
                 _submitting = false;
                 break;
@@ -90,10 +91,25 @@ public sealed class AiBrain(GameRoom room, GameActions actions, AiWriter writer,
         Run(async () =>
         {
             // If the LLM still hasn't answered near the deadline, use a canned answer rather than miss the round.
-            var text = entry is { IsCompletedSuccessfully: true } ? entry.Result : AiWriter.FallbackEntry(view);
-            await actions.SubmitEntry(room, view.ConnectionId, text);
+            var submit = entry is { IsCompletedSuccessfully: true } ? entry.Result : FallbackEntry(view);
+            await submit();
         });
     }
+
+    private async Task<Func<Task>> PrepareEntryAsync(AiView view)
+    {
+        if (view.Kind == ActivityKind.Draw)
+        {
+            var drawing = await doodler.DrawAsync(view, stopping);
+            return () => actions.SubmitDrawing(room, view.ConnectionId, drawing);
+        }
+        var text = await writer.WriteEntryAsync(view, stopping);
+        return () => actions.SubmitEntry(room, view.ConnectionId, text);
+    }
+
+    private Func<Task> FallbackEntry(AiView view) => view.Kind == ActivityKind.Draw
+        ? () => actions.SubmitDrawing(room, view.ConnectionId, AiDoodler.Fallback())
+        : () => actions.SubmitEntry(room, view.ConnectionId, AiWriter.FallbackEntry(view));
 
     private void StepMeeting(AiView view, DateTimeOffset now)
     {

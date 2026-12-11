@@ -1,0 +1,37 @@
+<div class="pad">
+  <canvas
+    #canvas
+    class="paper"
+    [width]="width"
+    [height]="height"
+    (pointerdown)="down($event)"
+    (pointermove)="move($event)"
+    (pointerup)="up()"
+    (pointercancel)="up()"
+    aria-label="Drawing canvas"
+  ></canvas>
+
+  <div class="tools">
+    <div class="swatches" role="radiogroup" aria-label="Pen color">
+      @for (c of palette; track c) {
+        <button
+          type="button"
+          class="swatch"
+          role="radio"
+          [attr.aria-checked]="color() === c"
+          [attr.aria-label]="c === '#ffffff' ? 'eraser (white)' : c"
+          [class.picked]="color() === c"
+          [style.background]="c"
+          (click)="color.set(c)"
+        ></button>
+      }
+    </div>
+    <div class="actions">
+      <button type="button" (click)="size.set(size() === sizes.thin ? sizes.thick : sizes.thin)">
+        {{ size() === sizes.thin ? 'Thin' : 'Thick' }}
+      </button>
+      <button type="button" (click)="undo()" [disabled]="strokes().length === 0">Undo</button>
+      <button type="button" (click)="clear()" [disabled]="strokes().length === 0">Clear</button>
+    </div>
+  </div>
+</div>

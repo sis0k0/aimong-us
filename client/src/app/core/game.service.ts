@@ -1,7 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { environment } from '../../environments/environment';
-import { ChatMessage, JoinResult, MyScore, RoomState } from './contracts';
+import { ChatMessage, Drawing, JoinResult, MyScore, RoomState } from './contracts';
 
 const HUB_URL = environment.hubUrl;
 /** How long a typing indicator stays up after the last typing event. */
@@ -88,6 +88,10 @@ export class GameService {
 
   submitEntry(text: string) {
     return this.call(() => this.connection.invoke('SubmitEntry', text));
+  }
+
+  submitDrawing(drawing: Drawing) {
+    return this.call(() => this.connection.invoke('SubmitDrawing', drawing));
   }
 
   /** suspectId null means skip (and is required for ghosts). */

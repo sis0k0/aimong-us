@@ -1,9 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CREW_COLORS } from '../core/crew-colors';
 import { GameService } from '../core/game.service';
+import { DrawingView } from './drawing-view';
 
 @Component({
   selector: 'app-vote',
+  imports: [DrawingView],
   templateUrl: './vote.html',
   styleUrl: './round.css',
 })

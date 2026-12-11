@@ -42,6 +42,22 @@ public static class Prompts
             ["knowing what time it is without a clock", "turning invisible but only when nobody is looking", "making toast slightly warmer"]),
     ];
 
+    public static readonly string[] Draw =
+    [
+        "Draw a cat on a skateboard.",
+        "Draw your morning routine.",
+        "Draw a robot pretending to be human.",
+        "Draw the best pizza topping.",
+        "Draw a spaceship that's running late.",
+        "Draw your dream holiday.",
+        "Draw a monster under the bed.",
+        "Draw what you had for breakfast.",
+        "Draw a superhero with a useless power.",
+        "Draw the weather today.",
+        "Draw a dog at a job interview.",
+        "Draw your favourite animal as a teacher.",
+    ];
+
     public static readonly QuizQuestion[] Quiz =
     [
         new("How many legs does a spider have?", ["8", "eight"], ["6", "10", "12"]),

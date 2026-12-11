@@ -9,6 +9,7 @@ public sealed class AiPlayerService(
     RoomManager rooms,
     GameActions actions,
     AiWriter writer,
+    AiDoodler doodler,
     TimeProvider clock,
     ILogger<AiPlayerService> logger) : BackgroundService
 {
@@ -29,7 +30,7 @@ public sealed class AiPlayerService(
                 {
                     if (room.GetAiView() is not { } view || view.Phase == GamePhase.GameOver) continue;
                     live.Add(room.Code);
-                    _brains.GetOrAdd(room.Code, _ => new AiBrain(room, actions, writer, logger, stoppingToken)).Step(view, now);
+                    _brains.GetOrAdd(room.Code, _ => new AiBrain(room, actions, writer, doodler, logger, stoppingToken)).Step(view, now);
                 }
                 catch (Exception ex)
                 {

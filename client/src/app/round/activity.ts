@@ -1,8 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Stroke } from '../core/contracts';
 import { GameService } from '../core/game.service';
+import { DrawPad } from './draw-pad';
 
 @Component({
   selector: 'app-activity',
+  imports: [DrawPad],
   templateUrl: './activity.html',
   styleUrl: './round.css',
 })
@@ -11,9 +14,9 @@ export class Activity {
   protected readonly maxLength = 200;
 
   protected readonly draft = signal('');
+  protected readonly strokes = signal<Stroke[]>([]);
 
-  protected readonly isQuiz = computed(() => this.game.room()?.kind === 'Quiz');
-  protected readonly kindLabel = computed(() => (this.isQuiz() ? 'Quiz' : 'Write'));
+  protected readonly kind = computed(() => this.game.room()?.kind ?? 'Write');
 
   protected readonly submitted = computed(
     () => this.game.room()?.players.find((p) => p.id === this.game.playerId())?.hasSubmitted ?? false,
@@ -25,6 +28,12 @@ export class Activity {
     event.preventDefault();
     const text = this.draft().trim();
     if (text) await this.game.submitEntry(text);
+  }
+
+  protected submitDrawing() {
+    const strokes = this.strokes();
+    if (strokes.length > 0) return this.game.submitDrawing({ strokes });
+    return undefined;
   }
 
   protected value(event: Event) {

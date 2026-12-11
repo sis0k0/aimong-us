@@ -43,7 +43,11 @@
           [class.picked]="bestEntry() === e.id"
           (click)="bestEntry.set(bestEntry() === e.id ? null : e.id)"
         >
-          <span class="entry-text">{{ e.text }}</span>
+          @if (e.drawing; as drawing) {
+            <app-drawing-view [drawing]="drawing" />
+          } @else {
+            <span class="entry-text">{{ e.text }}</span>
+          }
           <span class="entry-by">
             <span class="visor" [style.background]="color ? colors[color] : 'transparent'"></span>
             {{ color ?? 'Left the game' }}

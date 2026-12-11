@@ -31,6 +31,7 @@ public sealed record AiView(
 
 public sealed record AiViewPlayer(string Id, string Color);
 
+/// <param name="Text">The answer, or "(a drawing)" for drawings.</param>
 public sealed record AiViewEntry(string Id, string PlayerId, string Text);
 
 public sealed record AiViewChat(string PlayerId, string Color, bool IsAi, string Text);
