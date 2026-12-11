@@ -10,8 +10,8 @@
       <div class="room-head">
         <p class="code">
           Room <strong>{{ room.code }}</strong>
-          <button type="button" class="copy" (click)="copyCode(room.code)" [attr.aria-label]="'Copy room code ' + room.code">
-            {{ copied() ? 'Copied!' : 'Copy' }}
+          <button type="button" class="copy" (click)="copyLink(room.code)" aria-label="Copy a join link for this room">
+            {{ copied() ? 'Link copied!' : 'Copy link' }}
           </button>
         </p>
         <p class="phase">
@@ -112,6 +112,17 @@
         />
         <button type="submit" [disabled]="!chatOpen() || !draft().trim()">Send</button>
       </form>
+    </section>
+  } @else if (invitedTo(); as invite) {
+    <section class="panel">
+      <p class="invite">You're invited to room <strong>{{ invite }}</strong></p>
+      <label class="field">
+        Your name
+        <input [value]="name()" (input)="name.set(value($event))" (keyup.enter)="canJoin() && join()" maxlength="20" autocomplete="nickname" />
+        <span class="hint">Only revealed at the end of the game.</span>
+      </label>
+      <button class="emergency" (click)="join()" [disabled]="!canJoin()">Join room</button>
+      <button type="button" class="link" (click)="notInvited()">Create your own room instead</button>
     </section>
   } @else {
     <section class="panel">

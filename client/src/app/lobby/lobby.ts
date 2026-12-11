@@ -18,7 +18,9 @@ export class Lobby {
   protected readonly colors = CREW_COLORS;
 
   protected readonly name = signal('');
-  protected readonly code = signal('');
+  /** Room code from a shared join link (?code=ABCD), if any. */
+  protected readonly invitedTo = signal(codeFromUrl());
+  protected readonly code = signal(this.invitedTo() ?? '');
   protected readonly draft = signal('');
 
   protected readonly me = this.game.me;
@@ -36,15 +38,24 @@ export class Lobby {
   }
 
   protected join() {
+    clearCodeFromUrl();
     return this.game.joinRoom(this.code().trim().toUpperCase(), this.name().trim());
+  }
+
+  /** Leaves the invite form for the normal create-or-join form. */
+  protected notInvited() {
+    clearCodeFromUrl();
+    this.invitedTo.set(null);
+    this.code.set('');
   }
 
   protected readonly copied = signal(false);
   private copiedTimer?: ReturnType<typeof setTimeout>;
 
-  protected async copyCode(code: string) {
+  /** Copies a join link that opens the game with this room code filled in. */
+  protected async copyLink(code: string) {
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(`${location.origin}${location.pathname}?code=${code}`);
       this.copied.set(true);
       clearTimeout(this.copiedTimer);
       this.copiedTimer = setTimeout(() => this.copied.set(false), 1500);
@@ -68,4 +79,14 @@ export class Lobby {
   protected value(event: Event) {
     return (event.target as HTMLInputElement).value;
   }
+}
+
+function codeFromUrl(): string | null {
+  const code = new URLSearchParams(location.search).get('code')?.trim().toUpperCase() ?? '';
+  return /^[A-Z]{4}$/.test(code) ? code : null;
+}
+
+/** Drops ?code= so a refresh or a copied address bar doesn't carry a stale invite. */
+function clearCodeFromUrl() {
+  if (location.search) history.replaceState(null, '', location.pathname);
 }
