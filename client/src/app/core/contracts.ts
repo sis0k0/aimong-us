@@ -1,5 +1,8 @@
 // Keep in sync with server/Contracts/Messages.cs.
 
+/** What players do in a round's Activity phase. */
+export type ActivityKind = 'Write' | 'Quiz';
+
 export type GamePhase = 'Lobby' | 'Activity' | 'Gallery' | 'Meeting' | 'Vote' | 'Reveal' | 'GameOver';
 
 export interface Player {
@@ -16,6 +19,8 @@ export interface Entry {
   id: string;
   playerId: string;
   text: string;
+  /** Quiz rounds only: whether the answer was right. Null otherwise. */
+  isCorrect: boolean | null;
 }
 
 export interface RoomState {
@@ -26,8 +31,12 @@ export interface RoomState {
   /** Server clock when this state was sent; used to correct for client clock skew. */
   serverNow: string;
   players: Player[];
+  /** Current round's activity; null in the Lobby. */
+  kind: ActivityKind | null;
   /** Current round's prompt; null in the Lobby. */
   prompt: string | null;
+  /** Quiz rounds only, once the Gallery opens. */
+  quizAnswer: string | null;
   /** Empty until the Gallery opens. */
   entries: Entry[];
   /** The last vote's outcome; set in Reveal and GameOver. */

@@ -158,14 +158,13 @@ public sealed class GameRoom(string code, GameOptions options)
             if (Phase != GamePhase.Activity) throw new GameRuleException("Answers can only be sent during the activity.");
 
             var round = CurrentRound!;
-            if (round.Entries.TryGetValue(player.Id, out var existing))
+            if (!round.Entries.TryGetValue(player.Id, out var entry))
             {
-                existing.Text = text;
+                entry = new Entry { Id = Guid.NewGuid().ToString("N")[..8], PlayerId = player.Id, Text = text };
+                round.Entries[player.Id] = entry;
             }
-            else
-            {
-                round.Entries[player.Id] = new Entry { Id = Guid.NewGuid().ToString("N")[..8], PlayerId = player.Id, Text = text };
-            }
+            entry.Text = text;
+            entry.IsCorrect = round.Quiz is { } quiz ? Quiz.IsCorrect(quiz, text) : null;
 
             // The ticker moves everyone on to the Gallery on its next tick.
             if (_players.All(p => round.Entries.ContainsKey(p.Id))) PhaseEndsAt = now;
@@ -296,7 +295,9 @@ public sealed class GameRoom(string code, GameOptions options)
                 ai.Id,
                 ai.Color,
                 ai.IsGhost,
+                round?.Kind,
                 round?.Prompt,
+                round?.Quiz,
                 round is not null && round.Entries.ContainsKey(ai.Id),
                 round is not null && humans.All(h => round.Entries.ContainsKey(h.Id)),
                 round is not null && round.Votes.ContainsKey(ai.Id),
@@ -315,11 +316,24 @@ public sealed class GameRoom(string code, GameOptions options)
     private void StartRound(DateTimeOffset now)
     {
         Round++;
+        var kind = RoundOrder[(Round - 1) % RoundOrder.Length];
         var used = _rounds.Select(r => r.Prompt).ToHashSet();
-        var fresh = Prompts.Text.Where(p => !used.Contains(p)).ToArray();
-        var pool = fresh.Length > 0 ? fresh : Prompts.Text;
-        _rounds.Add(new Round(Round, pool[Random.Shared.Next(pool.Length)]));
+        _rounds.Add(kind switch
+        {
+            ActivityKind.Quiz when PickUnused(Prompts.Quiz, q => q.Text, used) is var q => new Round(Round, kind, q.Text, q),
+            _ => new Round(Round, kind, PickUnused(Prompts.Write, p => p.Text, used).Text),
+        });
         EnterPhase(GamePhase.Activity, now);
+    }
+
+    /// <summary>Activity types cycle in this order, starting from round 1.</summary>
+    private static readonly ActivityKind[] RoundOrder = [ActivityKind.Write, ActivityKind.Quiz];
+
+    private static T PickUnused<T>(T[] pool, Func<T, string> text, HashSet<string> used)
+    {
+        var fresh = pool.Where(p => !used.Contains(text(p))).ToArray();
+        var choices = fresh.Length > 0 ? fresh : pool;
+        return choices[Random.Shared.Next(choices.Length)];
     }
 
     // Callers must hold _gate.
@@ -353,9 +367,11 @@ public sealed class GameRoom(string code, GameOptions options)
                 PhaseEndsAt,
                 now,
                 _players.Select(p => new PlayerDto(p.Id, p.Color, p.IsHost, p.IsGhost, HasActed(p))).ToList(),
+                CurrentRound?.Kind,
                 CurrentRound?.Prompt,
+                EntriesVisible ? CurrentRound!.Quiz?.DisplayAnswer : null,
                 EntriesVisible
-                    ? CurrentRound!.GalleryOrder.Select(e => new EntryDto(e.Id, e.PlayerId, e.Text)).ToList()
+                    ? CurrentRound!.GalleryOrder.Select(e => new EntryDto(e.Id, e.PlayerId, e.Text, e.IsCorrect)).ToList()
                     : [],
                 Phase is GamePhase.Reveal or GamePhase.GameOver && CurrentRound?.Result is { } result
                     ? new RevealDto(

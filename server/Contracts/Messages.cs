@@ -14,12 +14,20 @@ public enum GamePhase
     GameOver
 }
 
+/// <summary>What players do in a round's Activity phase.</summary>
+public enum ActivityKind
+{
+    Write,
+    Quiz
+}
+
 /// <summary>What other players can see about a player. Never includes real names or roles.</summary>
 /// <param name="HasSubmitted">True once the player has acted in the current phase: answered in Activity, voted in Vote.</param>
 public record PlayerDto(string Id, string Color, bool IsHost, bool IsGhost, bool HasSubmitted);
 
 /// <summary>An answer shown in the Gallery. Identified by color through PlayerId.</summary>
-public record EntryDto(string Id, string PlayerId, string Text);
+/// <param name="IsCorrect">Quiz rounds only: whether the answer was right. Null otherwise.</param>
+public record EntryDto(string Id, string PlayerId, string Text, bool? IsCorrect);
 
 public record RoomStateDto(
     string Code,
@@ -28,7 +36,9 @@ public record RoomStateDto(
     DateTimeOffset? PhaseEndsAt,
     DateTimeOffset ServerNow, // lets clients correct for clock skew when showing countdowns
     IReadOnlyList<PlayerDto> Players,
+    ActivityKind? Kind, // current round's activity; null in the Lobby
     string? Prompt, // current round's prompt; null in the Lobby
+    string? QuizAnswer, // Quiz rounds only, once the Gallery opens
     IReadOnlyList<EntryDto> Entries, // empty until the Gallery opens
     RevealDto? Reveal, // the last vote's outcome; set in Reveal and GameOver
     GameOverDto? GameOver); // set only in GameOver

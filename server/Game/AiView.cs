@@ -12,7 +12,10 @@ public sealed record AiView(
     string PlayerId,
     string Color,
     bool IsGhost,
+    ActivityKind? Kind,
     string? Prompt,
+    /// <summary>Quiz rounds only. The AI knows the answer; it decides whether to get it right.</summary>
+    QuizQuestion? Quiz,
     bool HasSubmitted,
     bool AllHumansSubmitted,
     bool HasVoted,

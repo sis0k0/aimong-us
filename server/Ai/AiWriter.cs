@@ -18,7 +18,37 @@ public sealed class AiWriter(ILlmClient llm)
         Reply with only the text you would type. No quotes, no name prefix, no explanation.
         """;
 
-    public async Task<string> WriteEntryAsync(AiView view, CancellationToken ct)
+    /// <summary>How often the AI answers quiz questions correctly. Below 1 so it isn't suspiciously perfect.</summary>
+    private const double QuizCorrectChance = 0.55;
+
+    public Task<string> WriteEntryAsync(AiView view, CancellationToken ct) =>
+        view.Quiz is { } quiz ? WriteQuizAnswerAsync(view, quiz, ct) : WriteAnswerAsync(view, ct);
+
+    private async Task<string> WriteQuizAnswerAsync(AiView view, QuizQuestion quiz, CancellationToken ct)
+    {
+        var correct = Random.Shared.NextDouble() < QuizCorrectChance;
+        var task = correct
+            ? $"Answer correctly: the answer is \"{quiz.DisplayAnswer}\". Type it the way a player would, e.g. just the answer, maybe with \"i think\" or a typo-free shorthand."
+            : $"Get it wrong on purpose, like an ordinary person who isn't sure: give a plausible but incorrect guess (not \"{quiz.DisplayAnswer}\"), or occasionally say you don't know.";
+
+        var prompt = $"""
+            {StyleBlock(view)}
+            Trivia question everyone is answering:
+            {quiz.Text}
+
+            {task} Keep it to a few words.
+            """;
+
+        var text = await llm.CompleteAsync(System, prompt, ct);
+        return Humanize(text, view, 60) ?? QuizFallback(quiz, correct);
+    }
+
+    private static string QuizFallback(QuizQuestion quiz, bool correct) =>
+        correct
+            ? quiz.Answers[Random.Shared.Next(quiz.Answers.Length)]
+            : Random.Shared.NextDouble() < 0.15 ? "no idea" : quiz.WrongGuesses[Random.Shared.Next(quiz.WrongGuesses.Length)];
+
+    private async Task<string> WriteAnswerAsync(AiView view, CancellationToken ct)
     {
         var prompt = $"""
             {StyleBlock(view)}
@@ -67,10 +97,12 @@ public sealed class AiWriter(ILlmClient llm)
     private static string ColorOf(AiView view, string playerId) =>
         playerId == view.PlayerId ? view.Color : view.LivingHumans.FirstOrDefault(p => p.Id == playerId)?.Color ?? "someone";
 
-    public static string FallbackEntry(AiView view) =>
-        view.Prompt is not null && Prompts.Fallbacks.TryGetValue(view.Prompt, out var answers)
-            ? answers[Random.Shared.Next(answers.Length)]
-            : "idk honestly";
+    public static string FallbackEntry(AiView view)
+    {
+        if (view.Quiz is { } quiz) return QuizFallback(quiz, Random.Shared.NextDouble() < QuizCorrectChance);
+        var answers = Prompts.Write.FirstOrDefault(p => p.Text == view.Prompt)?.Fallbacks;
+        return answers is { Length: > 0 } ? answers[Random.Shared.Next(answers.Length)] : "idk honestly";
+    }
 
     /// <summary>Cleans the model's output and nudges it toward the humans' style. Returns null if nothing usable is left.</summary>
     internal static string? Humanize(string? text, AiView view, int maxLength)

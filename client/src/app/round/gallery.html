@@ -1,11 +1,20 @@
 <section class="panel">
+  <p class="kind">{{ game.room()?.kind }}</p>
   <p class="prompt">{{ game.room()?.prompt }}</p>
+  @if (game.room()?.quizAnswer; as answer) {
+    <p class="answer-reveal">Answer: <strong>{{ answer }}</strong></p>
+  }
 
   <ul class="entries">
     @for (e of game.room()?.entries; track e.id) {
       @let color = colorOf(e.playerId);
       <li class="entry" [style.border-color]="color ? colors[color] : null">
-        <p class="entry-text">{{ e.text }}</p>
+        <p class="entry-text">
+          @if (e.isCorrect !== null) {
+            <span class="mark" [class.right]="e.isCorrect" [attr.aria-label]="e.isCorrect ? 'correct' : 'wrong'">{{ e.isCorrect ? '✓' : '✗' }}</span>
+          }
+          {{ e.text }}
+        </p>
         <p class="entry-by">
           <span class="visor" [style.background]="color ? colors[color] : 'transparent'"></span>
           {{ color ?? 'Left the game' }}

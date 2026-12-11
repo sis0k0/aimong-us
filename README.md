@@ -15,6 +15,7 @@ A web-based social deduction game: players complete creative activities, discuss
 - Host assignment and handover; the host starts the game (2+ players).
 - Chat in the Lobby and during the Meeting only (the input is disabled in other phases).
 - Server-timed rounds: Activity → Gallery → Meeting → Vote → Reveal, repeated for `MaxRounds`, then Game Over. The client shows a countdown.
+- Round types alternate: Write (a creative prompt) and Quiz (a trivia question, checked leniently against accepted answers; +25 for a correct answer). The quiz helps catch an AI that's suspiciously right, or wrong, every time.
 - Text activity: everyone answers the same prompt (editable until time's up). The phase ends early once everyone has answered. The Gallery shows all answers by color in shuffled order.
 - Voting: living players vote for who they think is the AI (or skip); everyone, including ghosts, can pick a best entry. Votes can be changed until time's up, and the phase ends early once everyone has voted.
 - Reveal: the most-voted player is ejected and becomes a ghost. A tie, or skips matching the top count, ejects nobody. Shows vote counts and the best entry.

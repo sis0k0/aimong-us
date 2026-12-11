@@ -12,6 +12,9 @@ export class Activity {
 
   protected readonly draft = signal('');
 
+  protected readonly isQuiz = computed(() => this.game.room()?.kind === 'Quiz');
+  protected readonly kindLabel = computed(() => (this.isQuiz() ? 'Quiz' : 'Write'));
+
   protected readonly submitted = computed(
     () => this.game.room()?.players.find((p) => p.id === this.game.playerId())?.hasSubmitted ?? false,
   );
