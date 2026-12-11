@@ -1,6 +1,22 @@
 @if (result(); as r) {
+  @if (r.aisCaught === r.aiCount) {
+    <div class="confetti" aria-hidden="true">
+      @for (c of confetti; track $index) {
+        <i
+          [style.left.%]="c.x"
+          [style.background]="c.color"
+          [style.width.px]="c.w"
+          [style.height.px]="c.h"
+          [style.animation-delay.s]="c.delay"
+          [style.animation-duration.s]="c.duration"
+          [style.--drift]="c.drift + 'px'"
+          [style.--spin]="c.spin + 'deg'"
+        ></i>
+      }
+    </div>
+  }
   <section class="panel">
-    <p class="verdict" [class.caught]="r.aisCaught === r.aiCount">
+    <p class="verdict" [class.caught]="r.aisCaught === r.aiCount" [class.survived]="r.aisCaught < r.aiCount">
       @if (r.aisCaught === r.aiCount) {
         The crew caught {{ r.aiCount === 1 ? 'the AI' : 'both AIs' }}!
       } @else if (r.aisCaught > 0) {
@@ -13,7 +29,7 @@
     <h2 class="heading">Final scores</h2>
     <ol class="unmasked">
       @for (p of r.players; track p.id) {
-        <li [class.winner]="$first">
+        <li [class.winner]="$first" [style.--i]="$index">
           <span class="rank">{{ $index + 1 }}</span>
           <span class="visor" [style.background]="colors[p.color]"></span>
           {{ p.color }}

@@ -72,9 +72,9 @@
         </p>
       }
 
-      <ul class="crew">
+      <ul class="crew" [class.waiting]="room.phase === 'Lobby'">
         @for (p of room.players; track p.id) {
-          <li [class.ghost]="p.isGhost">
+          <li [class.ghost]="p.isGhost" [style.--i]="$index">
             <span class="visor" [style.background]="colors[p.color]"></span>
             {{ p.color }}
             @if (p.isHost) {
@@ -137,9 +137,9 @@
       <p class="typing" aria-live="polite">
         @if (game.typingColors(); as typing) {
           @if (typing.length === 1) {
-            {{ typing[0] }} is typing…
+            {{ typing[0] }} is typing<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
           } @else if (typing.length > 1) {
-            {{ typing.join(', ') }} are typing…
+            {{ typing.join(', ') }} are typing<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
           }
         }
       </p>

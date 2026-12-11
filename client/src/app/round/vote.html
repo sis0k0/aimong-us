@@ -8,6 +8,7 @@
         <button
           type="button"
           class="choice"
+          [style.--i]="$index"
           role="radio"
           [attr.aria-checked]="suspect() === p.id"
           [class.picked]="suspect() === p.id"
@@ -34,7 +35,7 @@
   <ul class="entries" role="radiogroup" aria-label="Best entry">
     @for (e of entries(); track e.id) {
       @let color = colorOf(e.playerId);
-      <li>
+      <li [style.--i]="$index">
         <button
           type="button"
           class="entry pickable"

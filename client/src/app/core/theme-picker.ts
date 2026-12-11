@@ -45,6 +45,8 @@ import { THEMES, ThemeService } from './theme.service';
     }
     /* .panel sets display: grid, which would override the browser hiding a closed popover. */
     .picker:not(:popover-open) { display: none; }
+    .picker:popover-open { animation: picker-open 0.15s ease-out; }
+    @keyframes picker-open { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
     .heading { margin: 0; font-family: var(--display-font); font-size: 1.1rem; }
     .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
     .swatch {

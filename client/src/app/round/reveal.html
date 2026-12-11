@@ -5,20 +5,20 @@
         <span class="visor big" [style.background]="colors[color]"></span>
         {{ color }} was ejected.
       </p>
-      <p class="verdict-sub" [class.caught]="r.ejectedWasAi">
+      <p class="verdict-sub stage-2" [class.caught]="r.ejectedWasAi">
         {{ color }} {{ r.ejectedWasAi ? (game.room()!.aiCount > 1 ? 'was an AI!' : 'was the AI!') : (game.room()!.aiCount > 1 ? 'was not an AI.' : 'was not the AI.') }}
       </p>
       @if (game.room()!.aiCount > 1 && r.ejectedWasAi) {
-        <p class="verdict-sub">
+        <p class="verdict-sub stage-2">
           {{ game.room()!.aisRemaining === 0 ? 'Both AIs caught!' : game.room()!.aisRemaining + ' AI still hiding.' }}
         </p>
       }
     } @else {
       <p class="verdict">No one was ejected.</p>
-      <p class="verdict-sub">{{ r.suspectVotes.length === 0 && r.skips === 0 ? 'Nobody voted.' : 'Tied vote, or skip won.' }}</p>
+      <p class="verdict-sub stage-2">{{ r.suspectVotes.length === 0 && r.skips === 0 ? 'Nobody voted.' : 'Tied vote, or skip won.' }}</p>
     }
 
-    <ul class="tally" aria-label="Votes">
+    <ul class="tally stage-3" aria-label="Votes">
       @for (v of r.suspectVotes; track v.id) {
         @let color = colorOf(v.id);
         <li>
@@ -34,7 +34,7 @@
   </section>
 
   @if (game.myScore(); as score) {
-    <section class="panel">
+    <section class="panel stage-4">
       <h2 class="heading">Your points this round</h2>
       <ul class="tally">
         @for (line of score.thisRound; track line.reason) {
@@ -48,7 +48,7 @@
   }
 
   @if (bestEntries().length > 0) {
-    <section class="panel">
+    <section class="panel stage-4">
       <h2 class="heading">Best entry</h2>
       <ul class="entries">
         @for (e of bestEntries(); track e.id) {

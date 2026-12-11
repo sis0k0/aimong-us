@@ -38,3 +38,34 @@
 .unmasked .score { margin-left: auto; font-variant-numeric: tabular-nums; }
 .unmasked .winner { font-size: 1.1rem; }
 .unmasked .winner .score { color: var(--alarm); }
+
+/* ---------- Motion (keyframes are in styles.css) ---------- */
+
+/* Entries and vote choices pop in one after another. */
+.entries > li, .choice { animation: pop 0.4s ease-out backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+.choice, .entry.pickable { transition: border-color 0.15s, background-color 0.15s, transform 0.15s; }
+.choice:hover, .entry.pickable:hover { transform: translateY(-2px); }
+
+/* Reveal: the verdict, then whether they were the AI, then the votes, then points. */
+.verdict { animation: rise 0.4s ease-out; }
+.verdict .visor.big { animation: spin-in 0.8s cubic-bezier(0.2, 0.8, 0.3, 1.2) backwards; }
+.stage-2 { animation: rise 0.4s ease-out 1s backwards; }
+.stage-2.caught { animation: rise 0.4s ease-out 1s backwards, shake 0.5s ease-in-out 1.4s; }
+.stage-3 { animation: fade-in 0.4s ease-out 1.6s backwards; }
+.panel.stage-4 { animation: rise 0.4s ease-out 2s backwards; }
+
+/* Game over. */
+.verdict.survived { animation: rise 0.4s ease-out, glitch 0.6s steps(3) 0.5s 3; }
+.unmasked li { animation: slide-in 0.35s ease-out backwards; animation-delay: calc(0.3s + var(--i, 0) * 90ms); }
+.unmasked .winner .score { display: inline-block; animation: pop 0.5s ease-out backwards, pulse 0.6s ease-in-out 1.2s 2; }
+
+.confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 10; }
+.confetti i {
+  position: absolute;
+  top: -20px;
+  border-radius: 2px;
+  animation: confetti-fall linear forwards;
+}
+@keyframes confetti-fall {
+  to { transform: translate(var(--drift), 110vh) rotate(var(--spin)); }
+}

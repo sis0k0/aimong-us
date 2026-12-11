@@ -31,6 +31,7 @@
   border: 2px solid var(--alarm);
   border-radius: 0.6rem;
   padding: 0.6rem 0.9rem;
+  animation: shake 0.4s ease-in-out;
 }
 
 .room-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; }
@@ -46,12 +47,19 @@
 .ais { margin: 0; color: var(--alarm); font-weight: 600; }
 
 .crew { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.5rem; }
-.crew li { display: flex; align-items: center; gap: 0.5rem; }
+.crew li { display: flex; align-items: center; gap: 0.5rem; animation: pop 0.35s ease-out; transition: opacity 0.6s; }
 .crew li.ghost { opacity: 0.55; }
-.crew .done { color: var(--muted); font-size: 0.8rem; }
+.crew .done { color: var(--muted); font-size: 0.8rem; animation: pop 0.3s ease-out; }
+/* Crew floats gently while waiting in the lobby, each slightly out of step. */
+.crew.waiting .visor { animation: bob 2.4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.35s); }
 
 .messages { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; max-height: 16rem; overflow-y: auto; }
+.messages li { animation: slide-in 0.25s ease-out; }
 .typing { margin: 0; min-height: 1.2em; color: var(--muted); font-size: 0.8rem; font-style: italic; }
+.dots { display: inline-flex; gap: 2px; margin-left: 2px; }
+.dots i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; animation: dot 1.2s infinite; }
+.dots i:nth-child(2) { animation-delay: 0.15s; }
+.dots i:nth-child(3) { animation-delay: 0.3s; }
 .send { display: flex; gap: 0.5rem; }
 .send input { flex: 1; min-width: 0; }
 
@@ -64,4 +72,5 @@
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
-.timer.urgent { background: var(--alarm); color: var(--on-alarm); }
+.timer { display: inline-block; }
+.timer.urgent { background: var(--alarm); color: var(--on-alarm); animation: pulse 1s ease-in-out infinite; }
