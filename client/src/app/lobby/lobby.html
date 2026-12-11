@@ -1,16 +1,29 @@
 <main class="ship">
   <div class="top">
     <h1 class="title">AImong Us</h1>
-    <button
-      type="button"
-      class="mute"
-      (click)="sound.toggleMute()"
-      [attr.aria-pressed]="sound.muted()"
-      [attr.aria-label]="sound.muted() ? 'Turn sound on' : 'Mute sound'"
-      [title]="sound.muted() ? 'Turn sound on' : 'Mute sound'"
-    >
-      {{ sound.muted() ? '🔇' : '🔊' }}
-    </button>
+    <div class="toggles">
+      <button
+        type="button"
+        class="toggle"
+        (click)="theme.toggle()"
+        [attr.aria-label]="
+          theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+        "
+        [title]="theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+      >
+        {{ theme.theme() === 'dark' ? '☀️' : '🌙' }}
+      </button>
+      <button
+        type="button"
+        class="toggle"
+        (click)="sound.toggleMute()"
+        [attr.aria-pressed]="sound.muted()"
+        [attr.aria-label]="sound.muted() ? 'Turn sound on' : 'Mute sound'"
+        [title]="sound.muted() ? 'Turn sound on' : 'Mute sound'"
+      >
+        {{ sound.muted() ? '🔇' : '🔊' }}
+      </button>
+    </div>
   </div>
 
   @if (game.error(); as err) {
@@ -22,7 +35,12 @@
       <div class="room-head">
         <p class="code">
           Room <strong>{{ room.code }}</strong>
-          <button type="button" class="copy" (click)="copyLink(room.code)" aria-label="Copy a join link for this room">
+          <button
+            type="button"
+            class="copy"
+            (click)="copyLink(room.code)"
+            aria-label="Copy a join link for this room"
+          >
             {{ copied() ? 'Link copied!' : 'Copy link' }}
           </button>
         </p>
@@ -68,7 +86,9 @@
               <span class="tag">ghost</span>
             }
             @if (p.hasSubmitted) {
-              <span class="done" [attr.aria-label]="room.phase === 'Vote' ? 'voted' : 'answered'">✓</span>
+              <span class="done" [attr.aria-label]="room.phase === 'Vote' ? 'voted' : 'answered'"
+                >✓</span
+              >
             }
           </li>
         }
@@ -136,20 +156,35 @@
     </section>
   } @else if (invitedTo(); as invite) {
     <section class="panel">
-      <p class="invite">You're invited to room <strong>{{ invite }}</strong></p>
+      <p class="invite">
+        You're invited to room <strong>{{ invite }}</strong>
+      </p>
       <label class="field">
         Your name
-        <input [value]="name()" (input)="name.set(value($event))" (keyup.enter)="canJoin() && join()" maxlength="20" autocomplete="nickname" />
+        <input
+          [value]="name()"
+          (input)="name.set(value($event))"
+          (keyup.enter)="canJoin() && join()"
+          maxlength="20"
+          autocomplete="nickname"
+        />
         <span class="hint">Only revealed at the end of the game.</span>
       </label>
       <button class="emergency" (click)="join()" [disabled]="!canJoin()">Join room</button>
-      <button type="button" class="link" (click)="notInvited()">Create your own room instead</button>
+      <button type="button" class="link" (click)="notInvited()">
+        Create your own room instead
+      </button>
     </section>
   } @else {
     <section class="panel">
       <label class="field">
         Your name
-        <input [value]="name()" (input)="name.set(value($event))" maxlength="20" autocomplete="nickname" />
+        <input
+          [value]="name()"
+          (input)="name.set(value($event))"
+          maxlength="20"
+          autocomplete="nickname"
+        />
         <span class="hint">Only revealed at the end of the game.</span>
       </label>
 

@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { CREW_COLORS } from '../core/crew-colors';
 import { GameService } from '../core/game.service';
 import { SoundService } from '../core/sound.service';
+import { ThemeService } from '../core/theme.service';
 import { Activity } from '../round/activity';
 import { Gallery } from '../round/gallery';
 import { GameOver } from '../round/game-over';
@@ -18,6 +19,7 @@ export class Lobby {
   protected readonly game = inject(GameService);
   protected readonly colors = CREW_COLORS;
   protected readonly sound = inject(SoundService);
+  protected readonly theme = inject(ThemeService);
 
   protected readonly name = signal('');
   /** Room code from a shared join link (?code=ABCD), if any. */

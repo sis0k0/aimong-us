@@ -2,6 +2,7 @@
 
 /* Shared look for every component. Component CSS files only hold layout specific to that component. */
 
+/* Dark is the default. index.html sets data-theme from the saved choice or the device setting before the app loads. */
 :root {
   --hull: #1d2244;
   --panel: #282f5c;
@@ -10,7 +11,34 @@
   --muted: #a3a9d6;
   --alarm: #e5484d;
   --good: #30a46c;
+  --on-alarm: #ffffff;
   --display-font: 'Baloo 2', system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --hull: #eef0f8;
+  --panel: #ffffff;
+  --panel-edge: #c9cde6;
+  --text: #1d2244;
+  --muted: #5a6190;
+  --alarm: #cd2b31;
+  --good: #218358;
+  color-scheme: light;
+}
+
+/* Without JavaScript, follow the device setting. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --hull: #eef0f8;
+    --panel: #ffffff;
+    --panel-edge: #c9cde6;
+    --text: #1d2244;
+    --muted: #5a6190;
+    --alarm: #cd2b31;
+    --good: #218358;
+    color-scheme: light;
+  }
 }
 
 body {
@@ -62,6 +90,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   font-family: var(--display-font);
   font-size: 1.25rem;
   background: var(--alarm);
+  color: var(--on-alarm);
   border-radius: 999px;
   box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.25);
 }
@@ -73,6 +102,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   height: 1.2rem;
   border-radius: 0.5rem 0.5rem 0.3rem 0.3rem;
   vertical-align: middle;
+  /* Keeps light crew colors (White, Yellow) visible on light panels. */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 20%, transparent);
 }
 
 .tag { font-size: 0.75rem; color: var(--muted); border: 1px solid var(--panel-edge); border-radius: 999px; padding: 0 0.45rem; }

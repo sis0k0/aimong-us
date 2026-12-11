@@ -3,7 +3,8 @@
 .ship { max-width: 36rem; margin: 0 auto; padding: 2.5rem 1.25rem; }
 
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
-.mute { flex: none; font-size: 1.25rem; line-height: 1; padding: 0.5rem 0.6rem; }
+.toggles { flex: none; display: flex; gap: 0.4rem; }
+.toggle { font-size: 1.25rem; line-height: 1; padding: 0.5rem 0.6rem; }
 
 .title {
   /* Slab serif so the capital I in "AImong" has serifs and can't be read as a lowercase l. */
@@ -22,7 +23,7 @@
 .join { display: flex; align-items: end; gap: 0.75rem; flex-wrap: wrap; }
 
 .error {
-  background: rgb(229 72 77 / 0.15);
+  background: color-mix(in srgb, var(--alarm) 15%, transparent);
   border: 2px solid var(--alarm);
   border-radius: 0.6rem;
   padding: 0.6rem 0.9rem;
@@ -59,4 +60,4 @@
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
-.timer.urgent { background: var(--alarm); }
+.timer.urgent { background: var(--alarm); color: var(--on-alarm); }
