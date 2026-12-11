@@ -10,7 +10,7 @@ public sealed class GameOptions
     public int SecondAiFromHumans { get; set; } = 3;
     public int ActivitySeconds { get; set; } = 60;
     public int GallerySeconds { get; set; } = 15;
-    public int MeetingSeconds { get; set; } = 60;
+    public int MeetingSeconds { get; set; } = 40;
     public int VoteSeconds { get; set; } = 20;
     public int RevealSeconds { get; set; } = 8;
 }

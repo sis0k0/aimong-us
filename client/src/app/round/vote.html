@@ -1,64 +1,77 @@
 <section class="panel">
   @if (isGhost()) {
+    <h2 class="heading">Best entry</h2>
     <p class="hint">You're a ghost. You can't vote for the AI, but you still pick the best entry.</p>
   } @else {
-    <h2 class="heading">Who's the AI?</h2>
-    <div class="choices" role="radiogroup" aria-label="Suspect">
-      @for (p of suspects(); track p.id) {
-        <button
-          type="button"
-          class="choice"
-          [style.--i]="$index"
-          role="radio"
-          [attr.aria-checked]="suspect() === p.id"
-          [class.picked]="suspect() === p.id"
-          (click)="suspect.set(p.id)"
-        >
-          <span class="visor" [style.background]="colors[p.color]"></span>
-          {{ p.color }}
-        </button>
-      }
-      <button
-        type="button"
-        class="choice"
-        role="radio"
-        [attr.aria-checked]="suspect() === 'skip'"
-        [class.picked]="suspect() === 'skip'"
-        (click)="suspect.set('skip')"
-      >
-        Skip
-      </button>
-    </div>
+    <h2 class="heading">Who's the AI? <span class="hint">Pick one as sus. Best entry is optional.</span></h2>
   }
 
-  <h2 class="heading">Best entry @if (!isGhost()) { <span class="hint">(optional)</span> }</h2>
-  <ul class="entries" role="radiogroup" aria-label="Best entry">
-    @for (e of entries(); track e.id) {
-      @let color = colorOf(e.playerId);
-      <li [style.--i]="$index">
-        <button
-          type="button"
-          class="entry pickable"
-          role="radio"
-          [attr.aria-checked]="bestEntry() === e.id"
-          [class.picked]="bestEntry() === e.id"
-          (click)="bestEntry.set(bestEntry() === e.id ? null : e.id)"
-        >
-          @if (e.drawing; as drawing) {
-            <app-drawing-view [drawing]="drawing" />
-          } @else {
-            <span class="entry-text">{{ e.text }}</span>
+  <ul class="entries">
+    @for (card of cards(); track card.key) {
+      @let color = card.player?.color ?? null;
+      <li
+        class="entry vote-card"
+        [class.sus]="card.player && suspect() === card.player.id"
+        [class.best]="card.entry && bestEntry() === card.entry.id"
+        [style.--i]="$index"
+      >
+        @if (card.entry?.drawing; as drawing) {
+          <app-drawing-view [drawing]="drawing" />
+        } @else if (card.entry) {
+          <span class="entry-text">{{ card.entry.text }}</span>
+        } @else {
+          <span class="entry-text muted">No entry this round.</span>
+        }
+        <span class="entry-by">
+          <span class="visor" [style.background]="color ? colors[color] : 'transparent'"></span>
+          {{ color ?? 'Left the game' }}
+        </span>
+        <div class="vote-actions">
+          @if (!isGhost() && card.player && !card.player.isGhost) {
+            @let player = card.player;
+            <button
+              type="button"
+              class="choice sus-button"
+              [class.picked]="suspect() === player.id"
+              [attr.aria-pressed]="suspect() === player.id"
+              [attr.aria-label]="'Vote ' + player.color + ' as the AI'"
+              (click)="suspect.set(player.id)"
+            >
+              Sus
+            </button>
           }
-          <span class="entry-by">
-            <span class="visor" [style.background]="color ? colors[color] : 'transparent'"></span>
-            {{ color ?? 'Left the game' }}
-          </span>
-        </button>
+          @if (card.entry; as entry) {
+            <button
+              type="button"
+              class="choice"
+              [class.picked]="bestEntry() === entry.id"
+              [attr.aria-pressed]="bestEntry() === entry.id"
+              [attr.aria-label]="'Vote ' + (color ?? 'this') + ' entry as the best'"
+              (click)="bestEntry.set(bestEntry() === entry.id ? null : entry.id)"
+            >
+              Best
+            </button>
+          }
+        </div>
       </li>
     } @empty {
       <li class="muted">No other entries this round.</li>
     }
   </ul>
+
+  @if (!isGhost()) {
+    <div class="choices">
+      <button
+        type="button"
+        class="choice"
+        [class.picked]="suspect() === 'skip'"
+        [attr.aria-pressed]="suspect() === 'skip'"
+        (click)="suspect.set('skip')"
+      >
+        Skip: I'm not sure who's the AI
+      </button>
+    </div>
+  }
 
   <button class="emergency" (click)="submit()" [disabled]="!canSubmit()">
     {{ voted() ? 'Change vote' : 'Lock in vote' }}

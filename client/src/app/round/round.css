@@ -21,6 +21,13 @@
 .choice { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--hull); border: 2px solid var(--panel-edge); }
 .choice.picked, .entry.picked { border-color: var(--text); background: var(--panel-edge); }
 
+/* Vote: each player's entry with its Sus / Best buttons. A sus pick is outlined in the alarm color. */
+.vote-card.best { border-color: var(--text); }
+.vote-card.sus { border-color: var(--alarm); }
+.vote-actions { display: flex; gap: 0.5rem; }
+.vote-actions .choice { flex: 1; justify-content: center; }
+.sus-button.picked { border-color: var(--alarm); background: color-mix(in oklch, var(--alarm) 25%, var(--hull)); }
+
 .entries > li:has(.pickable) { display: grid; }
 .pickable { font: inherit; font-weight: 400; color: var(--text); text-align: left; cursor: pointer; }
 

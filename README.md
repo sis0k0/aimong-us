@@ -17,7 +17,7 @@ A web-based social deduction game: players complete creative activities, discuss
 - Server-timed rounds: Activity → Gallery → Meeting → Vote → Reveal, repeated for `MaxRounds`, then Game Over. The client shows a countdown.
 - Round types rotate Draw, Write, Quiz. Draw: a canvas with colors, thin/thick pen, undo and clear (works with a finger); whatever is on the canvas when time runs out is entered even if the player never pressed Submit; the Gallery shows everyone's drawings. Write: a creative prompt. Quiz (a trivia question, checked leniently against accepted answers; +25 for a correct answer). The quiz helps catch an AI that's suspiciously right, or wrong, every time.
 - Text activity: everyone answers the same prompt (editable until time's up). The phase ends early once everyone has answered. The Gallery shows all answers by color in shuffled order.
-- Voting: living players vote for who they think is the AI (or skip); everyone, including ghosts, can pick a best entry. Votes can be changed until time's up, and the phase ends early once everyone has voted.
+- Voting: one card per player showing their entry (drawing or answer), with Sus and Best buttons. Living players vote for who they think is the AI (or skip); everyone, including ghosts, can pick a best entry. Votes can be changed until time's up, and the phase ends early once everyone has voted.
 - Reveal: the most-voted player is ejected and becomes a ghost. A tie, or skips matching the top count, ejects nobody. Shows vote counts and the best entry.
 - Scoring: after each vote, each player privately sees their own points and running total. Everyone's scores stay hidden until Game Over, so nobody can work out who voted for the AI.
 - Game over: when the AI is ejected or rounds run out. Real names and a final leaderboard are revealed.
@@ -88,7 +88,7 @@ Phase lengths and the number of rounds live under `Game` in `server/appsettings.
 | `MaxRounds` | 3 | 3 |
 | `ActivitySeconds` | 60 | 10 |
 | `GallerySeconds` | 15 | 5 |
-| `MeetingSeconds` | 60 | 15 |
+| `MeetingSeconds` | 40 | 15 |
 | `VoteSeconds` | 20 | 10 |
 | `RevealSeconds` | 8 | 5 |
 
