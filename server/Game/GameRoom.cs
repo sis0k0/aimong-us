@@ -132,6 +132,7 @@ public sealed class GameRoom(string code, GameOptions options)
             switch (Phase)
             {
                 case GamePhase.Activity:
+                    CommitDrawingDrafts(CurrentRound!);
                     CurrentRound!.GalleryOrder = CurrentRound.Entries.Values.OrderBy(_ => Random.Shared.Next()).ToList();
                     EnterPhase(GamePhase.Gallery, now);
                     break;
@@ -160,7 +161,46 @@ public sealed class GameRoom(string code, GameOptions options)
 
     /// <summary>Saves or replaces the player's drawing (Draw rounds). The drawing must already be validated.</summary>
     public void SubmitDrawing(string connectionId, DrawingDto drawing, DateTimeOffset now) =>
-        Upsert(connectionId, now, wantDrawing: true, (_, entry) => entry.Drawing = drawing);
+        Upsert(connectionId, now, wantDrawing: true, (round, entry) =>
+        {
+            entry.Drawing = drawing;
+            round.DrawingDrafts.Remove(entry.PlayerId);
+        });
+
+    /// <summary>
+    /// Autosaves what's on the player's canvas without submitting it, so it doesn't count toward
+    /// ending the Activity early. Ignored outside a Draw round's Activity (e.g. a save that arrives
+    /// just after time ran out). The drawing must already be validated.
+    /// </summary>
+    public void SaveDrawingDraft(string connectionId, DrawingDto drawing)
+    {
+        lock (_gate)
+        {
+            var player = _players.FirstOrDefault(p => p.ConnectionId == connectionId);
+            if (player is null || Phase != GamePhase.Activity || CurrentRound is not { Kind: ActivityKind.Draw } round) return;
+
+            if (drawing.Strokes.Count == 0) round.DrawingDrafts.Remove(player.Id);
+            else round.DrawingDrafts[player.Id] = drawing;
+        }
+    }
+
+    // Called under _gate when the Activity ends. A draft is newer than any submitted drawing
+    // (submitting clears it), so the player's latest canvas wins. An empty canvas never replaces
+    // a submitted drawing.
+    private void CommitDrawingDrafts(Round round)
+    {
+        foreach (var (playerId, drawing) in round.DrawingDrafts)
+        {
+            if (_players.All(p => p.Id != playerId)) continue;
+            if (!round.Entries.TryGetValue(playerId, out var entry))
+            {
+                entry = new Entry { Id = Guid.NewGuid().ToString("N")[..8], PlayerId = playerId, Text = "" };
+                round.Entries[playerId] = entry;
+            }
+            entry.Drawing = drawing;
+        }
+        round.DrawingDrafts.Clear();
+    }
 
     // Ends the Activity early once everyone has submitted.
     private void Upsert(string connectionId, DateTimeOffset now, bool wantDrawing, Action<Round, Entry> apply)

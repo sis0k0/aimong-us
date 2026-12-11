@@ -94,6 +94,15 @@ export class GameService {
     return this.call(() => this.connection.invoke('SubmitDrawing', drawing));
   }
 
+  /**
+   * Autosaves the canvas without submitting it. If time runs out, the server enters the latest
+   * draft for this player. Failures are ignored: it's a background save, not a player action.
+   */
+  saveDrawingDraft(drawing: Drawing) {
+    if (this.connection.state !== signalR.HubConnectionState.Connected) return;
+    this.connection.invoke('SaveDrawingDraft', drawing).catch(() => {});
+  }
+
   /** suspectId null means skip (and is required for ghosts). */
   castVote(suspectId: string | null, bestEntryId: string | null) {
     return this.call(() => this.connection.invoke('CastVote', suspectId, bestEntryId));

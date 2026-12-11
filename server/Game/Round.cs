@@ -15,6 +15,12 @@ public sealed class Round(int number, ActivityKind kind, string prompt, QuizQues
     public Dictionary<string, Entry> Entries { get; } = [];
     public List<Entry> GalleryOrder { get; set; } = [];
 
+    /// <summary>
+    /// Draw rounds: each player's latest canvas, autosaved after every stroke, keyed by player id.
+    /// When the Activity ends, these become entries so unsubmitted drawings still count.
+    /// </summary>
+    public Dictionary<string, DrawingDto> DrawingDrafts { get; } = [];
+
     /// <summary>Ballots keyed by voter id. Hidden until Reveal.</summary>
     public Dictionary<string, Ballot> Votes { get; } = [];
 

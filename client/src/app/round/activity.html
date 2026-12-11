@@ -5,7 +5,7 @@
   @if (kind() === 'Draw') {
     <app-draw-pad [(strokes)]="strokes" />
     <div class="answer-foot">
-      <span class="hint">Keep it simple, you're on the clock.</span>
+      <span class="hint">Keep it simple. Whatever's on the canvas when time runs out gets sent.</span>
       <button type="button" class="emergency" (click)="submitDrawing()" [disabled]="strokes().length === 0">
         {{ submitted() ? 'Update drawing' : 'Submit' }}
       </button>

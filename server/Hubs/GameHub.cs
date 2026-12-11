@@ -31,6 +31,13 @@ public sealed class GameHub(RoomManager rooms, GameActions actions, TimeProvider
     public Task SubmitDrawing(DrawingDto drawing) =>
         Rules(() => actions.SubmitDrawing(CurrentRoom(), Context.ConnectionId, drawing));
 
+    /// <summary>
+    /// Autosaves the canvas without submitting. When the Activity's time runs out, the latest
+    /// draft is entered for the player even if they never pressed Submit.
+    /// </summary>
+    public void SaveDrawingDraft(DrawingDto drawing) =>
+        Rules(() => actions.SaveDrawingDraft(CurrentRoom(), Context.ConnectionId, drawing));
+
     /// <param name="suspectId">Player you think is the AI, or null to skip. Ghosts must pass null.</param>
     /// <param name="bestEntryId">Entry you liked best, or null.</param>
     public Task CastVote(string? suspectId, string? bestEntryId) =>

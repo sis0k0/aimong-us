@@ -32,6 +32,17 @@ public sealed class GameActions(IHubContext<GameHub, IGameClient> hub, TimeProvi
         await hub.Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
     }
 
+    /// <summary>
+    /// Autosave of an unsubmitted canvas. No broadcast: nothing visible changes, and other players
+    /// mustn't learn who has started drawing.
+    /// </summary>
+    public void SaveDrawingDraft(GameRoom room, string connectionId, DrawingDto? drawing)
+    {
+        // An empty canvas (cleared or all undone) clears the draft. Sanitize rejects empty drawings.
+        var empty = !(drawing?.Strokes ?? []).Any(s => s?.Points is { Count: >= 2 });
+        room.SaveDrawingDraft(connectionId, empty ? new DrawingDto([]) : Sanitize(drawing));
+    }
+
     /// <summary>Clamps coordinates and widths, maps unknown colors to the first pen color, and enforces size limits.</summary>
     public static DrawingDto Sanitize(DrawingDto? drawing)
     {

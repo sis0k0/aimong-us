@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Stroke } from '../core/contracts';
 import { GameService } from '../core/game.service';
 import { DrawPad } from './draw-pad';
@@ -23,6 +23,16 @@ export class Activity {
   );
 
   protected readonly waitingOn = computed(() => this.game.room()?.players.filter((p) => !p.hasSubmitted).length ?? 0);
+
+  constructor() {
+    // Autosave the canvas after every stroke, undo or clear, so the drawing still counts if time
+    // runs out before the player presses Submit.
+    effect(() => {
+      const strokes = this.strokes();
+      if (this.kind() !== 'Draw') return;
+      untracked(() => this.game.saveDrawingDraft({ strokes }));
+    });
+  }
 
   protected async submit(event: Event) {
     event.preventDefault();
