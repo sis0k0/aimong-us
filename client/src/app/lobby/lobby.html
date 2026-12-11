@@ -58,8 +58,12 @@
 
       @if (me(); as me) {
         <p class="you">
-          You're <span class="visor" [style.background]="colors[me.color]"></span>
-          <strong>{{ me.color }}</strong>. Nobody else can see your real name.
+          @if (me.color; as color) {
+            You're <span class="visor" [style.background]="colors[color]"></span>
+            <strong>{{ color }}</strong>. Nobody else can see your real name.
+          } @else {
+            Everyone, AI included, gets a random color when the game starts. Nobody else can see your real name.
+          }
         </p>
       }
 
@@ -75,8 +79,8 @@
       <ul class="crew" [class.waiting]="room.phase === 'Lobby'">
         @for (p of room.players; track p.id) {
           <li [class.ghost]="p.isGhost" [style.--i]="$index">
-            <span class="visor" [style.background]="colors[p.color]"></span>
-            {{ p.color }}
+            <span class="visor" [class.unknown]="!p.color" [style.background]="p.color ? colors[p.color] : null"></span>
+            {{ p.color ?? 'Crewmate' }}
             @if (p.isHost) {
               <span class="tag">host</span>
             }
@@ -127,8 +131,8 @@
       <ol class="messages">
         @for (m of game.chat(); track $index) {
           <li>
-            <span class="visor" [style.background]="colors[m.color]"></span>
-            <strong>{{ m.color }}</strong> {{ m.text }}
+            <span class="visor" [class.unknown]="!m.color" [style.background]="m.color ? colors[m.color] : null"></span>
+            <strong>{{ m.color ?? (m.playerId === game.playerId() ? 'You' : 'Crewmate') }}</strong> {{ m.text }}
           </li>
         } @empty {
           <li class="muted">No messages yet. Say hi, or accuse someone.</li>

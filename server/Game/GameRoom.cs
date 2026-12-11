@@ -48,13 +48,11 @@ public sealed class GameRoom(string code, GameOptions options)
             if (Phase != GamePhase.Lobby) throw new GameRuleException("That game has already started.");
             if (_players.Count >= MaxPlayers - MaxAis) throw new GameRuleException("That room is full.");
 
-            var freeColors = Colors.Except(_players.Select(p => p.Color)).ToArray();
             var player = new Player
             {
                 Id = Guid.NewGuid().ToString("N")[..8],
                 ConnectionId = connectionId,
                 RealName = realName,
-                Color = freeColors[Random.Shared.Next(freeColors.Length)],
                 IsHost = _players.Count == 0,
             };
             _players.Add(player);
@@ -94,7 +92,8 @@ public sealed class GameRoom(string code, GameOptions options)
             if (!ChatOpen) throw new GameRuleException("Chat opens during the meeting.");
 
             _chat.Add(new ChatRecord(player.Id, player.Color, player.IsAi, text, Round, now));
-            return new ChatMessageDto(player.Id, player.Color, text, now);
+            // Lobby chat is anonymous: colors aren't dealt yet, and only humans are in the Lobby.
+            return new ChatMessageDto(player.Id, Phase == GamePhase.Lobby ? null : player.Color, text, now);
         }
     }
 
@@ -118,6 +117,9 @@ public sealed class GameRoom(string code, GameOptions options)
 
             var aiCount = _players.Count >= options.SecondAiFromHumans ? 2 : 1;
             for (var i = 0; i < aiCount; i++) AddAiPlayer();
+            // Deal colors to everyone at once, so nothing seen in the Lobby says who's human.
+            var colors = Colors.OrderBy(_ => Random.Shared.Next()).ToArray();
+            for (var i = 0; i < _players.Count; i++) _players[i].Color = colors[i];
             StartRound(now);
         }
     }
@@ -304,7 +306,6 @@ public sealed class GameRoom(string code, GameOptions options)
     // Callers must hold _gate. The AI uses a fake connection id and acts through the same methods as humans.
     private void AddAiPlayer()
     {
-        var freeColors = Colors.Except(_players.Select(p => p.Color)).ToArray();
         var id = Guid.NewGuid().ToString("N")[..8];
         var takenNames = _players.Select(p => p.RealName).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var names = AiNames.Where(n => !takenNames.Contains(n)).DefaultIfEmpty("Sam").ToArray();
@@ -315,7 +316,6 @@ public sealed class GameRoom(string code, GameOptions options)
             Id = id,
             ConnectionId = $"ai:{id}",
             RealName = names[Random.Shared.Next(names.Length)],
-            Color = freeColors[Random.Shared.Next(freeColors.Length)],
             IsAi = true,
         });
     }
@@ -425,7 +425,13 @@ public sealed class GameRoom(string code, GameOptions options)
                 Round,
                 PhaseEndsAt,
                 now,
-                _players.Select(p => new PlayerDto(p.Id, p.Color, p.IsHost, p.IsGhost, HasActed(p))).ToList(),
+                _players.Select(p => new PlayerDto(
+                    p.Id,
+                    Phase == GamePhase.Lobby ? null : p.Color,
+                    // The host is always human, so the tag would give one human away mid-game.
+                    p.IsHost && Phase is GamePhase.Lobby or GamePhase.GameOver,
+                    p.IsGhost,
+                    HasActed(p))).ToList(),
                 _players.Count(p => p.IsAi),
                 _players.Count(p => p.IsAi && !p.IsGhost),
                 CurrentRound?.Kind,

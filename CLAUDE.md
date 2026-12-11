@@ -5,6 +5,7 @@ AImong Us is a web-based multiplayer social deduction game built for a hackathon
 ## Game rules
 
 - Every player gets a random crew color per game (Red, Blue, Lime...). Real names stay hidden from other players until the game ends.
+- The Lobby is anonymous: only humans are there (AIs join at `Start`), so anything identifying shown in the Lobby would mark someone as human. Colors are dealt to everyone, AIs included, in `GameRoom.Start`; before that `PlayerDto.Color` and Lobby `ChatMessageDto.Color` are null. `PlayerDto.IsHost` is only true in Lobby and GameOver, since the host is always human.
 - Each round runs: `Activity` (everyone answers the same prompt on a timer) → `Gallery` (all entries shown) → `Meeting` (timed live chat to accuse and defend) → `Vote` (vote for the AI and for the best entry) → `Reveal` (most-voted player is ejected, points awarded). Repeat until the AI is ejected or rounds run out, then `GameOver`.
 - Ejected humans become ghosts: they still vote for best entry, not for the AI.
 - Scoring: humans score for voting for the AI (bonus for first to name it in chat); everyone scores per best-entry vote; the AI scores per human who votes for someone else and per round survived; a wrongly ejected human gets a small bonus.
@@ -37,7 +38,7 @@ AImong Us is a web-based multiplayer social deduction game built for a hackathon
 
 - Contracts change in both `server/Contracts/Messages.cs` and `client/src/app/core/contracts.ts` in the same change.
 - Enums go over the wire as strings, properties as camelCase.
-- `PlayerDto` must never expose real names, `IsAi`, or roles to clients. The only exceptions: `RevealDto.EjectedWasAi` (for the ejected player) and `GameOverDto`, sent only in `GameOver`.
+- `PlayerDto` must never expose real names, `IsAi`, roles, or anything only humans have (host, Lobby colors) to clients. The only exceptions: `RevealDto.EjectedWasAi` (for the ejected player) and `GameOverDto`, sent only in `GameOver`.
 - Rule violations throw `GameRuleException` in game code; the hub turns them into `HubException` so the message reaches the player.
 - The server is the source of truth for phases and timers. Clients only render state and send actions.
 - Commit after every working step.

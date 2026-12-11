@@ -45,8 +45,10 @@ public static class DrawingLimits
 }
 
 /// <summary>What other players can see about a player. Never includes real names or roles.</summary>
+/// <param name="Color">Null in the Lobby: colors are dealt to everyone, AIs included, when the game starts.</param>
+/// <param name="IsHost">Only sent in the Lobby and at Game Over; the host is always human.</param>
 /// <param name="HasSubmitted">True once the player has acted in the current phase: answered in Activity, voted in Vote.</param>
-public record PlayerDto(string Id, string Color, bool IsHost, bool IsGhost, bool HasSubmitted);
+public record PlayerDto(string Id, string? Color, bool IsHost, bool IsGhost, bool HasSubmitted);
 
 /// <summary>An answer shown in the Gallery. Identified by color through PlayerId.</summary>
 /// <param name="Text">The answer; empty for drawings.</param>
@@ -94,7 +96,8 @@ public record ScoreLineDto(string Reason, int Points);
 /// <summary>Sent privately to each player at Reveal. Scores stay hidden from others until Game Over.</summary>
 public record MyScoreDto(int Total, IReadOnlyList<ScoreLineDto> ThisRound);
 
-public record ChatMessageDto(string PlayerId, string Color, string Text, DateTimeOffset SentAt);
+/// <param name="Color">Null for Lobby messages, which are anonymous.</param>
+public record ChatMessageDto(string PlayerId, string? Color, string Text, DateTimeOffset SentAt);
 
 public record JoinResultDto(string RoomCode, string PlayerId);
 

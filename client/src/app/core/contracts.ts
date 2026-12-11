@@ -18,7 +18,9 @@ export type GamePhase = 'Lobby' | 'Activity' | 'Gallery' | 'Meeting' | 'Vote' | 
 
 export interface Player {
   id: string;
-  color: string;
+  /** Null in the Lobby: colors are dealt to everyone, AIs included, when the game starts. */
+  color: string | null;
+  /** Only true in the Lobby and at Game Over; the host is always human. */
   isHost: boolean;
   isGhost: boolean;
   /** True once the player has acted in the current phase: answered in Activity, voted in Vote. */
@@ -109,7 +111,8 @@ export interface MyScore {
 
 export interface ChatMessage {
   playerId: string;
-  color: string;
+  /** Null for Lobby messages, which are anonymous. */
+  color: string | null;
   text: string;
   sentAt: string;
 }

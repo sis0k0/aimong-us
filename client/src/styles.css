@@ -455,6 +455,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 20%, transparent);
 }
 
+/* A crewmate whose color isn't dealt yet (Lobby). */
+.visor.unknown { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
+
 /* Header icon buttons (theme, mode, mute). */
 .toggle { font-size: 1.25rem; line-height: 1; padding: 0.5rem 0.6rem; }
 

@@ -11,7 +11,7 @@ A web-based social deduction game: players complete creative activities, discuss
 
 ## What works so far
 
-- Create or join a room with a 4-letter code, or share a join link (Copy link next to the code) that opens the game with the code filled in. Each player gets a random crew color, and real names stay hidden.
+- Create or join a room with a 4-letter code, or share a join link (Copy link next to the code) that opens the game with the code filled in. The lobby is anonymous (no colors, unlabelled chat) because the AI only joins when the game starts; then everyone, AI included, is dealt a random crew color. Real names stay hidden.
 - Host assignment and handover; the host starts the game (2+ players).
 - Chat in the Lobby and during the Meeting only (the input is disabled in other phases).
 - Server-timed rounds: Activity → Gallery → Meeting → Vote → Reveal, repeated for `MaxRounds`, then Game Over. The client shows a countdown.

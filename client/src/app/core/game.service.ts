@@ -29,13 +29,16 @@ export class GameService {
   /** The current player, or null if not in a room. */
   readonly me = computed(() => this.room()?.players.find((p) => p.id === this.playerId()) ?? null);
 
-  /** Colors of other players typing in chat right now. */
+  /** Colors of other players typing in chat right now ("A crewmate" in the Lobby, before colors are dealt). */
   readonly typingColors = computed(() => {
     const now = this.now();
     const players = this.room()?.players ?? [];
     return Object.entries(this.typingUntil())
       .filter(([, until]) => until > now)
-      .map(([id]) => players.find((p) => p.id === id)?.color)
+      .map(([id]) => {
+        const player = players.find((p) => p.id === id);
+        return player ? (player.color ?? 'A crewmate') : null;
+      })
       .filter((c): c is string => !!c);
   });
 
