@@ -8,6 +8,7 @@
  * Every theme needs a dark and a light version.
  *   --accent / --on-accent / --accent-fill: main action button (and selected states); --accent-fill can be a gradient.
  *   --alarm / --on-alarm: the AI, errors and urgent timers. --title / --title-fill: the game title (fill can be a gradient).
+ *   Optional: --body-font, --display-font, --title-font, --title-weight, --title-scale; --backdrop (+ --backdrop-size) paints the page behind the panels.
  */
 
 /* Spaceship (default), dark. */
@@ -26,6 +27,12 @@
   --title: var(--text);
   --title-fill: none;
   --display-font: 'Baloo 2', system-ui, sans-serif;
+  --body-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --title-font: 'Alfa Slab One', Rockwell, serif;
+  --title-weight: 400;
+  --title-scale: 1;
+  --backdrop: none;
+  --backdrop-size: auto;
   color-scheme: dark;
 }
 
@@ -121,6 +128,240 @@
   border-image: linear-gradient(90deg, #e5484d, #f76b15, #ffc53d, #30a46c, #3e63dd, #6e56cf, #8e4ec6) 1;
 }
 
+/* Synthwave: neon pink and orange with a glow on the horizon. */
+:root[data-theme="synthwave"] {
+  --hull: #1a0b2e;
+  --panel: #261447;
+  --panel-edge: #4a2a7a;
+  --text: #fbeaff;
+  --muted: #c3a6e0;
+  --alarm: #ff4d6d;
+  --good: #3dffb5;
+  --accent: #ff2a9d;
+  --on-accent: #1a0b2e;
+  --accent-fill: linear-gradient(90deg, #ff2a9d, #ff8a3d);
+  --title: transparent;
+  --title-fill: linear-gradient(180deg, #ffd319 10%, #ff2a9d 55%, #8c1eff 95%);
+  --backdrop: radial-gradient(ellipse 120% 60% at 50% 110%, rgb(255 42 157 / 0.3), transparent 70%);
+}
+
+:root[data-theme="synthwave"][data-mode="light"] {
+  --hull: #fff0fa;
+  --panel: #ffffff;
+  --panel-edge: #f0c4e4;
+  --text: #2a0f45;
+  --muted: #7a4f8f;
+  --alarm: #d6204a;
+  --good: #0f8a5f;
+  --accent: #d6007a;
+  --on-accent: #2a0f45;
+  --title-fill: linear-gradient(180deg, #ff8a00 10%, #d6007a 55%, #7a00e6 95%);
+  --backdrop: radial-gradient(ellipse 120% 60% at 50% 110%, rgb(255 42 157 / 0.15), transparent 70%);
+}
+
+/* Sunset: warm gold to pink. */
+:root[data-theme="sunset"] {
+  --hull: #2b1320;
+  --panel: #3a1b2b;
+  --panel-edge: #5e2c44;
+  --text: #fff1e6;
+  --muted: #e0b3a8;
+  --alarm: #ff5c5c;
+  --accent: #ff9e5e;
+  --on-accent: #2b1320;
+  --accent-fill: linear-gradient(90deg, #ffcf5e, #ff7a5e, #e0517f);
+  --title: transparent;
+  --title-fill: linear-gradient(90deg, #ffcf5e, #ff7a5e, #e0517f);
+  --backdrop: linear-gradient(180deg, transparent 50%, rgb(255 122 94 / 0.15));
+}
+
+:root[data-theme="sunset"][data-mode="light"] {
+  --hull: #fff4ec;
+  --panel: #ffffff;
+  --panel-edge: #f2cdb8;
+  --text: #3d1a24;
+  --muted: #8a5560;
+  --alarm: #cd2b31;
+  --accent: #e0517f;
+  --title-fill: linear-gradient(90deg, #f08c00, #e8590c, #c2255c);
+  --backdrop: linear-gradient(180deg, transparent 50%, rgb(255 122 94 / 0.12));
+}
+
+/* Ocean: deep blue and sea-glass teal. */
+:root[data-theme="ocean"] {
+  --hull: #04223a;
+  --panel: #08324f;
+  --panel-edge: #145378;
+  --text: #e6f7ff;
+  --muted: #9cc8de;
+  --accent: #2fd5c9;
+  --on-accent: #04223a;
+  --title: #2fd5c9;
+  --backdrop: linear-gradient(180deg, transparent 40%, rgb(47 213 201 / 0.12));
+}
+
+:root[data-theme="ocean"][data-mode="light"] {
+  --hull: #eaf8fb;
+  --panel: #ffffff;
+  --panel-edge: #b5dde6;
+  --text: #06304a;
+  --muted: #4a7486;
+  --accent: #0b7d8a;
+  --on-accent: #ffffff;
+  --title: #0b6e99;
+  --backdrop: linear-gradient(180deg, transparent 40%, rgb(11 125 138 / 0.1));
+}
+
+/* Candy: pastels and sprinkles. */
+:root[data-theme="candy"] {
+  --hull: #2a1f2e;
+  --panel: #3a2a40;
+  --panel-edge: #5c4566;
+  --text: #fff0f7;
+  --muted: #d9b8d0;
+  --accent: #ff9ccf;
+  --on-accent: #2a1f2e;
+  --accent-fill: linear-gradient(90deg, #ff9ccf, #b8a6ff, #8be3d0);
+  --title: transparent;
+  --title-fill: linear-gradient(90deg, #ff9ccf, #b8a6ff, #8be3d0);
+  --backdrop: radial-gradient(circle, rgb(255 156 207 / 0.22) 2px, transparent 2.5px),
+    radial-gradient(circle, rgb(139 227 208 / 0.2) 2px, transparent 2.5px);
+  --backdrop-size: 36px 36px;
+}
+
+:root[data-theme="candy"][data-mode="light"] {
+  --hull: #fff5fb;
+  --panel: #ffffff;
+  --panel-edge: #f3cfe5;
+  --text: #4a2040;
+  --muted: #8a5a7d;
+  --accent: #e0559b;
+  --on-accent: #4a2040;
+  --title-fill: linear-gradient(90deg, #e0559b, #8a6cf0, #2bb3a0);
+  --backdrop: radial-gradient(circle, rgb(224 85 155 / 0.18) 2px, transparent 2.5px),
+    radial-gradient(circle, rgb(43 179 160 / 0.16) 2px, transparent 2.5px);
+}
+
+:root[data-theme="candy"] body { background-position: 0 0, 18px 18px; }
+
+/* Terminal: green phosphor, monospace and scanlines. */
+:root[data-theme="terminal"] {
+  --hull: #050a05;
+  --panel: #0a140a;
+  --panel-edge: #1f4d1f;
+  --text: #6bff8a;
+  --muted: #3fae55;
+  --alarm: #ff5555;
+  --good: #6bff8a;
+  --accent: #6bff8a;
+  --on-accent: #050a05;
+  --title: #6bff8a;
+  --body-font: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --display-font: var(--body-font);
+  --title-font: var(--body-font);
+  --title-weight: 800;
+  --title-scale: 0.8;
+  --backdrop: repeating-linear-gradient(0deg, rgb(107 255 138 / 0.04) 0 1px, transparent 1px 3px);
+}
+
+:root[data-theme="terminal"][data-mode="light"] {
+  --hull: #f3f7ee;
+  --panel: #fbfdf8;
+  --panel-edge: #a9c9a4;
+  --text: #0f3d14;
+  --muted: #4a7350;
+  --alarm: #c62828;
+  --good: #12771f;
+  --accent: #12771f;
+  --on-accent: #ffffff;
+  --title: #12771f;
+  --backdrop: repeating-linear-gradient(0deg, rgb(18 119 31 / 0.05) 0 1px, transparent 1px 3px);
+}
+
+/* Spooky: purple night, pumpkin orange and a moon. */
+:root[data-theme="spooky"] {
+  --hull: #160f1f;
+  --panel: #22172f;
+  --panel-edge: #3e2a54;
+  --text: #f5ecff;
+  --muted: #b7a3cf;
+  --alarm: #ff4d4d;
+  --good: #9be15d;
+  --accent: #ff8a1f;
+  --on-accent: #160f1f;
+  --title: #ff8a1f;
+  --backdrop: radial-gradient(circle at 88% 8%, rgb(255 244 200 / 0.14) 0 3.5rem, transparent 3.6rem);
+}
+
+:root[data-theme="spooky"][data-mode="light"] {
+  --hull: #fbf3ea;
+  --panel: #ffffff;
+  --panel-edge: #e6cfb5;
+  --text: #2d1b3d;
+  --muted: #75607f;
+  --alarm: #c62828;
+  --good: #3d7a12;
+  --accent: #c95a00;
+  --on-accent: #ffffff;
+  --title: #6a2c91;
+  --backdrop: radial-gradient(circle at 88% 8%, rgb(255 168 60 / 0.18) 0 3.5rem, transparent 3.6rem);
+}
+
+/* Festive: pine green, a candy-stripe title and snow. */
+:root[data-theme="festive"] {
+  --hull: #0f2a1d;
+  --panel: #173a28;
+  --panel-edge: #2c5c42;
+  --text: #f4fff7;
+  --muted: #a9cbb6;
+  --alarm: #ff6b6b;
+  --good: #7ee2a0;
+  --accent: #e5484d;
+  --on-accent: #ffffff;
+  --title: transparent;
+  --title-fill: repeating-linear-gradient(-45deg, #ff6b6b 0 12px, #ffffff 12px 24px);
+  --backdrop: radial-gradient(circle, rgb(255 255 255 / 0.18) 1.5px, transparent 2px),
+    radial-gradient(circle, rgb(255 255 255 / 0.1) 1px, transparent 1.5px);
+  --backdrop-size: 48px 48px, 31px 31px;
+}
+
+:root[data-theme="festive"][data-mode="light"] {
+  --hull: #fbf7f0;
+  --panel: #ffffff;
+  --panel-edge: #e3d3c0;
+  --text: #173a28;
+  --muted: #5c7464;
+  --alarm: #c62828;
+  --good: #1f7a46;
+  --accent: #c62828;
+  --title-fill: repeating-linear-gradient(-45deg, #c62828 0 12px, #1f7a46 12px 24px);
+  --backdrop: radial-gradient(circle, rgb(31 122 70 / 0.12) 1.5px, transparent 2px),
+    radial-gradient(circle, rgb(198 40 40 / 0.08) 1px, transparent 1.5px);
+}
+
+/* Coffee: espresso, crema and cream. */
+:root[data-theme="coffee"] {
+  --hull: #1e1612;
+  --panel: #2b201a;
+  --panel-edge: #4a382d;
+  --text: #f7ede3;
+  --muted: #c4ab96;
+  --accent: #d9a066;
+  --on-accent: #1e1612;
+  --title: #d9a066;
+}
+
+:root[data-theme="coffee"][data-mode="light"] {
+  --hull: #f6efe6;
+  --panel: #fffcf7;
+  --panel-edge: #dccbb8;
+  --text: #3b2a20;
+  --muted: #7a6352;
+  --accent: #8b5a2b;
+  --on-accent: #ffffff;
+  --title: #6f4422;
+}
+
 /* MongoDB brand colors. */
 :root[data-theme="mongodb"] {
   --hull: #001e2b;
@@ -149,9 +390,12 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--hull);
+  background-color: var(--hull);
+  background-image: var(--backdrop);
+  background-size: var(--backdrop-size);
+  background-attachment: fixed;
   color: var(--text);
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--body-font);
 }
 
 .panel {

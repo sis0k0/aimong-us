@@ -17,7 +17,7 @@
       if (mode !== 'light' && mode !== 'dark') {
         mode = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
       }
-      var themes = ['spaceship', 'rainbow', 'mongodb', 'red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'];
+      var themes = ['spaceship', 'rainbow', 'mongodb', 'synthwave', 'sunset', 'ocean', 'candy', 'terminal', 'spooky', 'festive', 'coffee', 'red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'];
       document.documentElement.dataset.mode = mode;
       document.documentElement.dataset.theme = themes.indexOf(theme) >= 0 ? theme : 'spaceship';
     })();

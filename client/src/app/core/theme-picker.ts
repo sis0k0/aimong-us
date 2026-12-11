@@ -38,6 +38,8 @@ import { THEMES, ThemeService } from './theme.service';
       inset: 5.5rem max(1rem, calc(50vw - 17rem)) auto auto;
       margin: 0;
       width: min(18rem, calc(100vw - 2rem));
+      max-height: calc(100dvh - 7rem);
+      overflow-y: auto;
       color: var(--text);
       box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
     }
