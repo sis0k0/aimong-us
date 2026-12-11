@@ -22,7 +22,7 @@ A web-based social deduction game: players complete creative activities, discuss
 - Scoring: after each vote, each player privately sees their own points and running total. Everyone's scores stay hidden until Game Over, so nobody can work out who voted for the AI.
 - Game over: when the AI is ejected or rounds run out. Real names and a final leaderboard are revealed.
 - Sound effects for joins, phase changes, the last 5 seconds of a timer, sent answers and votes, chat messages, the reveal and the end of the game. Synthesized in the browser (no audio files); a mute button in the corner is remembered per browser.
-- Dark and light themes. It follows the device setting until you pick one with the sun/moon button, which is remembered per browser.
+- Color themes, each with a dark and a light version: Spaceship (default), Rainbow, MongoDB, and one for each rainbow color. Pick one with the 🎨 button. Dark/light follows the device setting until you pick one with the sun/moon button. Both choices are remembered per browser.
 - AI players: one per game, or two when 3 or more humans play (`Game:SecondAiFromHumans`). Everyone is told how many AIs there are; the crew wins by ejecting all of them. Each AI has its own color and a made-up name. It answers prompts, chats in the Meeting (with a typing indicator, like humans) and votes, using Gemini on Vertex AI. It copies the humans' writing style and acts at human-looking moments.
 
 Not built yet: persistence, test bots, rejoining. See "Next steps" in `CLAUDE.md`.

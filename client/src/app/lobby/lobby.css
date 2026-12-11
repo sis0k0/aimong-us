@@ -4,7 +4,6 @@
 
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
 .toggles { flex: none; display: flex; gap: 0.4rem; }
-.toggle { font-size: 1.25rem; line-height: 1; padding: 0.5rem 0.6rem; }
 
 .title {
   /* Slab serif so the capital I in "AImong" has serifs and can't be read as a lowercase l. */
@@ -14,6 +13,11 @@
   letter-spacing: 0.02em;
   line-height: 1;
   margin: 0 0 1.5rem;
+  /* Themes can paint the title with a gradient (--title-fill) and a transparent --title color. */
+  color: var(--title);
+  background: var(--title-fill);
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 
 .phase { color: var(--muted); font-size: 0.875rem; margin: 0; }

@@ -10,14 +10,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Baloo+2:wght@500;800&display=swap">
   <script>
-    // Apply the theme before the app loads so there's no flash. Keep the key in sync with ThemeService.
+    // Apply mode and theme before the app loads so there's no flash. Keep keys and theme ids in sync with ThemeService.
     (function () {
-      var theme = null;
-      try { theme = localStorage.getItem('aimong-us:theme'); } catch (e) {}
-      if (theme !== 'light' && theme !== 'dark') {
-        theme = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      var mode = null, theme = null;
+      try { mode = localStorage.getItem('aimong-us:mode'); theme = localStorage.getItem('aimong-us:theme'); } catch (e) {}
+      if (mode !== 'light' && mode !== 'dark') {
+        mode = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
       }
-      document.documentElement.dataset.theme = theme;
+      var themes = ['spaceship', 'rainbow', 'mongodb', 'red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'];
+      document.documentElement.dataset.mode = mode;
+      document.documentElement.dataset.theme = themes.indexOf(theme) >= 0 ? theme : 'spaceship';
     })();
   </script>
 </head>

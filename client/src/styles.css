@@ -2,7 +2,15 @@
 
 /* Shared look for every component. Component CSS files only hold layout specific to that component. */
 
-/* Dark is the default. index.html sets data-theme from the saved choice or the device setting before the app loads. */
+/*
+ * Colors are tokens; components use only these. Two attributes on <html>, set by index.html and ThemeService:
+ * data-mode (dark | light) and data-theme (spaceship | rainbow | mongodb | one rainbow color).
+ * Every theme needs a dark and a light version.
+ *   --accent / --on-accent / --accent-fill: main action button (and selected states); --accent-fill can be a gradient.
+ *   --alarm / --on-alarm: the AI, errors and urgent timers. --title / --title-fill: the game title (fill can be a gradient).
+ */
+
+/* Spaceship (default), dark. */
 :root {
   --hull: #1d2244;
   --panel: #282f5c;
@@ -10,13 +18,19 @@
   --text: #eef0ff;
   --muted: #a3a9d6;
   --alarm: #e5484d;
-  --good: #30a46c;
   --on-alarm: #ffffff;
+  --good: #30a46c;
+  --accent: var(--alarm);
+  --on-accent: var(--on-alarm);
+  --accent-fill: var(--accent);
+  --title: var(--text);
+  --title-fill: none;
   --display-font: 'Baloo 2', system-ui, sans-serif;
   color-scheme: dark;
 }
 
-:root[data-theme="light"] {
+/* Spaceship, light. */
+:root[data-mode="light"] {
   --hull: #eef0f8;
   --panel: #ffffff;
   --panel-edge: #c9cde6;
@@ -29,7 +43,7 @@
 
 /* Without JavaScript, follow the device setting. */
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme]) {
+  :root:not([data-mode]) {
     --hull: #eef0f8;
     --panel: #ffffff;
     --panel-edge: #c9cde6;
@@ -39,6 +53,97 @@
     --good: #218358;
     color-scheme: light;
   }
+}
+
+/* Single-color themes: one hue, everything derived from it. */
+:root[data-theme="red"] { --hue: 25; }
+:root[data-theme="orange"] { --hue: 55; }
+:root[data-theme="yellow"] { --hue: 95; }
+:root[data-theme="green"] { --hue: 150; }
+:root[data-theme="blue"] { --hue: 250; }
+:root[data-theme="indigo"] { --hue: 280; }
+:root[data-theme="violet"] { --hue: 315; }
+
+:root:is([data-theme="red"], [data-theme="orange"], [data-theme="yellow"], [data-theme="green"], [data-theme="blue"], [data-theme="indigo"], [data-theme="violet"]) {
+  --hull: oklch(0.22 0.05 var(--hue));
+  --panel: oklch(0.28 0.06 var(--hue));
+  --panel-edge: oklch(0.39 0.08 var(--hue));
+  --text: oklch(0.96 0.02 var(--hue));
+  --muted: oklch(0.79 0.05 var(--hue));
+  --accent: oklch(0.75 0.16 var(--hue));
+  --on-accent: oklch(0.2 0.05 var(--hue));
+  --title: var(--accent);
+}
+
+:root:is([data-theme="red"], [data-theme="orange"], [data-theme="yellow"], [data-theme="green"], [data-theme="blue"], [data-theme="indigo"], [data-theme="violet"])[data-mode="light"] {
+  --hull: oklch(0.96 0.025 var(--hue));
+  --panel: oklch(0.995 0.006 var(--hue));
+  --panel-edge: oklch(0.86 0.05 var(--hue));
+  --text: oklch(0.24 0.06 var(--hue));
+  --muted: oklch(0.47 0.07 var(--hue));
+  --accent: oklch(0.55 0.19 var(--hue));
+  --on-accent: #ffffff;
+  --title: oklch(0.42 0.15 var(--hue));
+}
+
+/* Orange and yellow are too murky when darkened for white text; keep them bright with dark text. */
+:root:is([data-theme="orange"], [data-theme="yellow"])[data-mode="light"] {
+  --accent: oklch(0.8 0.17 var(--hue));
+  --on-accent: oklch(0.22 0.05 var(--hue));
+}
+
+/* Rainbow. */
+:root[data-theme="rainbow"] {
+  --hull: #17141f;
+  --panel: #231e30;
+  --panel-edge: #3a3150;
+  --text: #f3efff;
+  --muted: #b3a9cc;
+  --accent: #b79cff;
+  --on-accent: #17141f;
+  --accent-fill: linear-gradient(90deg, #ff8a8a, #ffb86b, #ffe066, #7be0a0, #7aa7ff, #b79cff);
+  --title: transparent;
+  --title-fill: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffd43b, #69db7c, #74c0fc, #b197fc);
+}
+
+:root[data-theme="rainbow"][data-mode="light"] {
+  --hull: #fbf8ff;
+  --panel: #ffffff;
+  --panel-edge: #ddd3ee;
+  --text: #241d33;
+  --muted: #62597a;
+  --accent: #8e4ec6;
+  --title-fill: linear-gradient(90deg, #e5484d, #f76b15, #d69e00, #30a46c, #3e63dd, #8e4ec6);
+}
+
+:root[data-theme="rainbow"] body {
+  border-top: 6px solid;
+  border-image: linear-gradient(90deg, #e5484d, #f76b15, #ffc53d, #30a46c, #3e63dd, #6e56cf, #8e4ec6) 1;
+}
+
+/* MongoDB brand colors. */
+:root[data-theme="mongodb"] {
+  --hull: #001e2b;
+  --panel: #112733;
+  --panel-edge: #3d4f58;
+  --text: #e8edeb;
+  --muted: #a6b0b4;
+  --alarm: #ff6960;
+  --good: #71f6ba;
+  --accent: #00ed64;
+  --on-accent: #001e2b;
+  --title: #00ed64;
+}
+
+:root[data-theme="mongodb"][data-mode="light"] {
+  --hull: #f9fbfa;
+  --panel: #ffffff;
+  --panel-edge: #c1c7c6;
+  --text: #001e2b;
+  --muted: #5c6c75;
+  --alarm: #db3030;
+  --good: #00684a;
+  --title: #00684a;
 }
 
 body {
@@ -89,8 +194,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .emergency {
   font-family: var(--display-font);
   font-size: 1.25rem;
-  background: var(--alarm);
-  color: var(--on-alarm);
+  background: var(--accent-fill);
+  color: var(--on-accent);
   border-radius: 999px;
   box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.25);
 }
@@ -105,5 +210,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   /* Keeps light crew colors (White, Yellow) visible on light panels. */
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 20%, transparent);
 }
+
+/* Header icon buttons (theme, mode, mute). */
+.toggle { font-size: 1.25rem; line-height: 1; padding: 0.5rem 0.6rem; }
 
 .tag { font-size: 0.75rem; color: var(--muted); border: 1px solid var(--panel-edge); border-radius: 999px; padding: 0 0.45rem; }

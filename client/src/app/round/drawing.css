@@ -7,6 +7,8 @@
   height: auto;
   background: #ffffff;
   border-radius: 0.6rem;
+  /* Outline, not border, so it doesn't shift pointer coordinates. Keeps white paper visible on light panels. */
+  box-shadow: 0 0 0 2px var(--panel-edge);
 }
 canvas.paper { touch-action: none; cursor: crosshair; }
 

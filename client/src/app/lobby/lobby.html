@@ -2,16 +2,17 @@
   <div class="top">
     <h1 class="title">AImong Us</h1>
     <div class="toggles">
+      <app-theme-picker />
       <button
         type="button"
         class="toggle"
-        (click)="theme.toggle()"
+        (click)="theme.toggleMode()"
         [attr.aria-label]="
-          theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+          theme.mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
         "
-        [title]="theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+        [title]="theme.mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
       >
-        {{ theme.theme() === 'dark' ? '☀️' : '🌙' }}
+        {{ theme.mode() === 'dark' ? '☀️' : '🌙' }}
       </button>
       <button
         type="button"
