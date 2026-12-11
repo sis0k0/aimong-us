@@ -12,6 +12,8 @@ public sealed record AiView(
     string PlayerId,
     string Color,
     bool IsGhost,
+    /// <summary>AIs still in play, including this one. Each talks less when there are two.</summary>
+    int AisRemaining,
     ActivityKind? Kind,
     string? Prompt,
     /// <summary>Quiz rounds only. The AI knows the answer; it decides whether to get it right.</summary>
@@ -32,7 +34,7 @@ public sealed record AiView(
 public sealed record AiViewPlayer(string Id, string Color);
 
 /// <param name="Text">The answer, or "(a drawing)" for drawings.</param>
-public sealed record AiViewEntry(string Id, string PlayerId, string Text);
+public sealed record AiViewEntry(string Id, string PlayerId, string Color, string Text);
 
 public sealed record AiViewChat(string PlayerId, string Color, bool IsAi, string Text);
 

@@ -12,5 +12,4 @@ export class GameOver {
   protected readonly colors = CREW_COLORS;
 
   protected readonly result = computed(() => this.game.room()?.gameOver ?? null);
-  protected readonly hasAi = computed(() => this.result()?.players.some((p) => p.isAi) ?? false);
 }

@@ -1,12 +1,12 @@
 @if (result(); as r) {
   <section class="panel">
-    <p class="verdict" [class.caught]="r.aiCaught">
-      @if (r.aiCaught) {
-        The crew caught the AI!
-      } @else if (hasAi()) {
-        The AI survived.
+    <p class="verdict" [class.caught]="r.aisCaught === r.aiCount">
+      @if (r.aisCaught === r.aiCount) {
+        The crew caught {{ r.aiCount === 1 ? 'the AI' : 'both AIs' }}!
+      } @else if (r.aisCaught > 0) {
+        The crew caught {{ r.aisCaught }} of {{ r.aiCount }} AIs.
       } @else {
-        Game over. (No AI this game yet.)
+        {{ r.aiCount === 1 ? 'The AI survived.' : 'The AIs survived.' }}
       }
     </p>
 

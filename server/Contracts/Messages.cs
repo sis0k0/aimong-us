@@ -61,6 +61,8 @@ public record RoomStateDto(
     DateTimeOffset? PhaseEndsAt,
     DateTimeOffset ServerNow, // lets clients correct for clock skew when showing countdowns
     IReadOnlyList<PlayerDto> Players,
+    int AiCount, // how many AIs this game has (public, like an impostor count); 0 in the Lobby
+    int AisRemaining, // AIs not yet ejected
     ActivityKind? Kind, // current round's activity; null in the Lobby
     string? Prompt, // current round's prompt; null in the Lobby
     string? QuizAnswer, // Quiz rounds only, once the Gallery opens
@@ -84,7 +86,8 @@ public record RevealDto(
 public record UnmaskedPlayerDto(string Id, string Color, string RealName, bool IsAi, int Score);
 
 /// <param name="Players">Sorted by score, highest first.</param>
-public record GameOverDto(bool AiCaught, IReadOnlyList<UnmaskedPlayerDto> Players);
+/// <param name="AisCaught">How many AIs were ejected. The crew wins when this equals AiCount.</param>
+public record GameOverDto(int AisCaught, int AiCount, IReadOnlyList<UnmaskedPlayerDto> Players);
 
 public record ScoreLineDto(string Reason, int Points);
 

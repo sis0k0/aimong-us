@@ -121,14 +121,16 @@ public sealed class AiBrain(GameRoom room, GameActions actions, AiWriter writer,
         if (_replying || now - _lastSpokeAt < MinGapBetweenMessages) return;
 
         var mentioned = newMessages.Any(m => Mentions(m.Text, view.Color));
-        if (newMessages.Count > 0 && Random.Shared.NextDouble() < (mentioned ? MentionedReplyChance : ReplyChance))
+        // With two AIs in the chat, each one speaks up less so together they don't dominate.
+        var replyChance = mentioned ? MentionedReplyChance : ReplyChance / Math.Max(1, view.AisRemaining);
+        if (newMessages.Count > 0 && Random.Shared.NextDouble() < replyChance)
         {
             Reply(view, mentioned);
         }
         else if (!_spokeThisMeeting && now >= _openerAt)
         {
             _spokeThisMeeting = true; // only one chance at an opener
-            if (Random.Shared.NextDouble() < OpenerChance) Reply(view, mentioned: false);
+            if (Random.Shared.NextDouble() < OpenerChance / Math.Max(1, view.AisRemaining)) Reply(view, mentioned: false);
         }
     }
 

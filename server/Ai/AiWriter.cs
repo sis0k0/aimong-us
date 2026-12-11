@@ -64,7 +64,7 @@ public sealed class AiWriter(ILlmClient llm)
 
     public async Task<string> WriteChatAsync(AiView view, bool wasMentioned, CancellationToken ct)
     {
-        var entries = string.Join("\n", view.Entries.Select(e => $"- {ColorOf(view, e.PlayerId)}: {e.Text}"));
+        var entries = string.Join("\n", view.Entries.Select(e => $"- {e.Color}: {e.Text}"));
         var chat = view.RoundChat.Count == 0
             ? "(nobody has said anything yet)"
             : string.Join("\n", view.RoundChat.TakeLast(15).Select(c => $"{c.Color}: {c.Text}"));
@@ -94,8 +94,6 @@ public sealed class AiWriter(ILlmClient llm)
             {string.Join("\n", view.HumanSamples.Select(s => $"- {s}"))}
             """;
 
-    private static string ColorOf(AiView view, string playerId) =>
-        playerId == view.PlayerId ? view.Color : view.LivingHumans.FirstOrDefault(p => p.Id == playerId)?.Color ?? "someone";
 
     public static string FallbackEntry(AiView view)
     {

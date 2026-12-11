@@ -72,7 +72,7 @@ export class GameSounds {
     if (phase === 'Reveal') {
       this.sound.play(room.reveal?.ejectedPlayerId ? 'ejected' : 'nobodyEjected');
     } else if (phase === 'GameOver') {
-      this.sound.play(room.gameOver?.aiCaught ? 'aiCaught' : 'aiSurvived');
+      this.sound.play(room.gameOver && room.gameOver.aisCaught === room.gameOver.aiCount ? 'aiCaught' : 'aiSurvived');
     } else if (PHASE_SOUNDS[phase]) {
       this.sound.play(PHASE_SOUNDS[phase]!);
     }

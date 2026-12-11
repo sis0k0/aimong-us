@@ -45,6 +45,10 @@ export interface RoomState {
   /** Server clock when this state was sent; used to correct for client clock skew. */
   serverNow: string;
   players: Player[];
+  /** How many AIs this game has (public, like an impostor count); 0 in the Lobby. */
+  aiCount: number;
+  /** AIs not yet ejected. */
+  aisRemaining: number;
   /** Current round's activity; null in the Lobby. */
   kind: ActivityKind | null;
   /** Current round's prompt; null in the Lobby. */
@@ -85,7 +89,9 @@ export interface UnmaskedPlayer {
 }
 
 export interface GameOver {
-  aiCaught: boolean;
+  /** How many AIs were ejected. The crew wins when this equals aiCount. */
+  aisCaught: number;
+  aiCount: number;
   /** Sorted by score, highest first. */
   players: UnmaskedPlayer[];
 }

@@ -4,7 +4,7 @@ using AImongUs.Server.Game;
 
 namespace AImongUs.Server.Ai;
 
-/// <summary>Runs every room's AI player. One <see cref="AiBrain"/> per room, stepped a few times a second.</summary>
+/// <summary>Runs every AI player. One <see cref="AiBrain"/> per AI (a room can have two), stepped a few times a second.</summary>
 public sealed class AiPlayerService(
     RoomManager rooms,
     GameActions actions,
@@ -28,9 +28,13 @@ public sealed class AiPlayerService(
             {
                 try
                 {
-                    if (room.GetAiView() is not { } view || view.Phase == GamePhase.GameOver) continue;
-                    live.Add(room.Code);
-                    _brains.GetOrAdd(room.Code, _ => new AiBrain(room, actions, writer, doodler, logger, stoppingToken)).Step(view, now);
+                    foreach (var view in room.GetAiViews())
+                    {
+                        if (view.Phase == GamePhase.GameOver) continue;
+                        var key = $"{room.Code}:{view.PlayerId}";
+                        live.Add(key);
+                        _brains.GetOrAdd(key, _ => new AiBrain(room, actions, writer, doodler, logger, stoppingToken)).Step(view, now);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -38,7 +42,7 @@ public sealed class AiPlayerService(
                 }
             }
 
-            foreach (var code in _brains.Keys.Where(c => !live.Contains(c))) _brains.TryRemove(code, out _);
+            foreach (var key in _brains.Keys.Where(k => !live.Contains(k))) _brains.TryRemove(key, out _);
         }
     }
 }

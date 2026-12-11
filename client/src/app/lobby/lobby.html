@@ -44,6 +44,15 @@
         </p>
       }
 
+      @if (room.aiCount > 0 && room.phase !== 'GameOver') {
+        <p class="ais">
+          {{ room.aiCount === 1 ? '1 AI' : room.aiCount + ' AIs' }} among us
+          @if (room.aiCount > 1) {
+            · {{ room.aisRemaining }} still hiding
+          }
+        </p>
+      }
+
       <ul class="crew">
         @for (p of room.players; track p.id) {
           <li [class.ghost]="p.isGhost">

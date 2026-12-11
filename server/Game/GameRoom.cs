@@ -5,8 +5,9 @@ namespace AImongUs.Server.Game;
 public sealed class GameRoom(string code, GameOptions options)
 {
     public const int MinPlayers = 2;
-    /// <summary>Includes the AI, so at most MaxPlayers - 1 humans can join.</summary>
+    /// <summary>Includes the AIs, so at most MaxPlayers - MaxAis humans can join.</summary>
     public const int MaxPlayers = 10;
+    public const int MaxAis = 2;
 
     // Shown as the AI's "real name" at Game Over, like a human's.
     private static readonly string[] AiNames =
@@ -25,7 +26,12 @@ public sealed class GameRoom(string code, GameOptions options)
     public int Round { get; private set; }
     public DateTimeOffset? PhaseEndsAt { get; private set; }
     public DateTimeOffset PhaseStartedAt { get; private set; }
-    public bool AiEjected { get; private set; }
+
+    /// <summary>True once every AI has been ejected: the crew has won.</summary>
+    private bool AllAisEjected => _players.Where(p => p.IsAi).All(p => p.IsGhost);
+
+    /// <summary>Players who still have to act each phase. Ejected AIs drop out entirely.</summary>
+    private IEnumerable<Player> ActivePlayers => _players.Where(p => !(p.IsAi && p.IsGhost));
 
     private Round? CurrentRound => _rounds.Count > 0 ? _rounds[^1] : null;
 
@@ -35,17 +41,12 @@ public sealed class GameRoom(string code, GameOptions options)
         get { lock (_gate) return _players.All(p => p.IsAi); }
     }
 
-    public bool HasAi
-    {
-        get { lock (_gate) return _players.Any(p => p.IsAi); }
-    }
-
     public Player AddPlayer(string connectionId, string realName)
     {
         lock (_gate)
         {
             if (Phase != GamePhase.Lobby) throw new GameRuleException("That game has already started.");
-            if (_players.Count >= MaxPlayers - 1) throw new GameRuleException("That room is full.");
+            if (_players.Count >= MaxPlayers - MaxAis) throw new GameRuleException("That room is full.");
 
             var freeColors = Colors.Except(_players.Select(p => p.Color)).ToArray();
             var player = new Player
@@ -115,7 +116,8 @@ public sealed class GameRoom(string code, GameOptions options)
             if (Phase != GamePhase.Lobby) throw new GameRuleException("The game has already started.");
             if (_players.Count < MinPlayers) throw new GameRuleException($"You need at least {MinPlayers} players to start.");
 
-            AddAiPlayer();
+            var aiCount = _players.Count >= options.SecondAiFromHumans ? 2 : 1;
+            for (var i = 0; i < aiCount; i++) AddAiPlayer();
             StartRound(now);
         }
     }
@@ -139,7 +141,7 @@ public sealed class GameRoom(string code, GameOptions options)
                     CurrentRound!.Result = TallyVotes(CurrentRound);
                     EnterPhase(GamePhase.Reveal, now);
                     break;
-                case GamePhase.Reveal when !AiEjected && Round < options.MaxRounds:
+                case GamePhase.Reveal when !AllAisEjected && Round < options.MaxRounds:
                     StartRound(now);
                     break;
                 default: EnterPhase(GamePhase.GameOver, now); break;
@@ -181,7 +183,7 @@ public sealed class GameRoom(string code, GameOptions options)
             apply(round, entry);
 
             // The ticker moves everyone on to the Gallery on its next tick.
-            if (_players.All(p => round.Entries.ContainsKey(p.Id))) PhaseEndsAt = now;
+            if (ActivePlayers.All(p => round.Entries.ContainsKey(p.Id))) PhaseEndsAt = now;
         }
     }
 
@@ -217,7 +219,7 @@ public sealed class GameRoom(string code, GameOptions options)
             round.Votes[voter.Id] = new Ballot(suspectId, bestEntryId);
 
             // The ticker moves everyone on to the Reveal on its next tick.
-            if (_players.All(p => round.Votes.ContainsKey(p.Id))) PhaseEndsAt = now;
+            if (ActivePlayers.All(p => round.Votes.ContainsKey(p.Id))) PhaseEndsAt = now;
         }
     }
 
@@ -251,13 +253,9 @@ public sealed class GameRoom(string code, GameOptions options)
             if (leaders.Count == 1 && top > skips) ejected = _players.First(p => p.Id == leaders[0].Key);
         }
 
-        if (ejected is not null)
-        {
-            ejected.IsGhost = true;
-            if (ejected.IsAi) AiEjected = true;
-        }
-
+        // Score before marking the ejected player, so AIs ejected this round still count as having played it.
         var points = Scoring.ScoreRound(round, _players, _chat.Where(c => c.Round == round.Number).ToList(), ejected);
+        if (ejected is not null) ejected.IsGhost = true;
         foreach (var player in _players) player.Score += points[player.Id].Sum(l => l.Points);
 
         return new RevealResult(ejected?.Id, ejected?.IsAi ?? false, suspectVotes, skips, bestEntryVotes, points);
@@ -283,48 +281,53 @@ public sealed class GameRoom(string code, GameOptions options)
     }
 
     /// <summary>Everything the AI may know right now: what a client can see, plus its own identity.</summary>
-    public AiView? GetAiView()
+    /// <summary>One view per AI still in play (ejected AIs go quiet).</summary>
+    public IReadOnlyList<AiView> GetAiViews()
     {
         lock (_gate)
         {
-            var ai = _players.FirstOrDefault(p => p.IsAi);
-            if (ai is null) return null;
-
-            var round = CurrentRound;
-            var humans = _players.Where(p => !p.IsAi).ToList();
-            var samples = _rounds
-                .SelectMany(r => r.Entries.Values)
-                .Where(e => humans.Any(h => h.Id == e.PlayerId))
-                .Select(e => e.Text)
-                .Where(t => t.Length > 0) // drawings have no text
-                .Concat(_chat.Where(c => !c.IsAi).Select(c => c.Text))
-                .TakeLast(20)
-                .ToList();
-
-            return new AiView(
-                Phase,
-                Round,
-                PhaseStartedAt,
-                PhaseEndsAt,
-                ai.ConnectionId,
-                ai.Id,
-                ai.Color,
-                ai.IsGhost,
-                round?.Kind,
-                round?.Prompt,
-                round?.Quiz,
-                round is not null && round.Entries.ContainsKey(ai.Id),
-                round is not null && humans.All(h => round.Entries.ContainsKey(h.Id)),
-                round is not null && round.Votes.ContainsKey(ai.Id),
-                round is not null && humans.All(h => round.Votes.ContainsKey(h.Id)),
-                _players.Where(p => !p.IsAi && !p.IsGhost).Select(p => new AiViewPlayer(p.Id, p.Color)).ToList(),
-                EntriesVisible && round is not null
-                    ? round.GalleryOrder.Select(e => new AiViewEntry(e.Id, e.PlayerId, e.Drawing is null ? e.Text : "(a drawing)")).ToList()
-                    : [],
-                samples,
-                _chat.Count,
-                _chat.Where(c => c.Round == Round).Select(c => new AiViewChat(c.PlayerId, c.Color, c.IsAi, c.Text)).ToList());
+            return _players.Where(p => p.IsAi && !p.IsGhost).Select(GetAiView).ToList();
         }
+    }
+
+    // Callers must hold _gate.
+    private AiView GetAiView(Player ai)
+    {
+        var round = CurrentRound;
+        var humans = _players.Where(p => !p.IsAi).ToList();
+        var samples = _rounds
+            .SelectMany(r => r.Entries.Values)
+            .Where(e => humans.Any(h => h.Id == e.PlayerId))
+            .Select(e => e.Text)
+            .Where(t => t.Length > 0) // drawings have no text
+            .Concat(_chat.Where(c => !c.IsAi).Select(c => c.Text))
+            .TakeLast(20)
+            .ToList();
+
+        return new AiView(
+            Phase,
+            Round,
+            PhaseStartedAt,
+            PhaseEndsAt,
+            ai.ConnectionId,
+            ai.Id,
+            ai.Color,
+            ai.IsGhost,
+            _players.Count(p => p.IsAi && !p.IsGhost),
+            round?.Kind,
+            round?.Prompt,
+            round?.Quiz,
+            round is not null && round.Entries.ContainsKey(ai.Id),
+            round is not null && humans.All(h => round.Entries.ContainsKey(h.Id)),
+            round is not null && round.Votes.ContainsKey(ai.Id),
+            round is not null && humans.All(h => round.Votes.ContainsKey(h.Id)),
+            _players.Where(p => !p.IsAi && !p.IsGhost).Select(p => new AiViewPlayer(p.Id, p.Color)).ToList(),
+            EntriesVisible && round is not null
+                ? round.GalleryOrder.Select(e => new AiViewEntry(e.Id, e.PlayerId, _players.FirstOrDefault(p => p.Id == e.PlayerId)?.Color ?? "someone", e.Drawing is null ? e.Text : "(a drawing)")).ToList()
+                : [],
+            samples,
+            _chat.Count,
+            _chat.Where(c => c.Round == Round).Select(c => new AiViewChat(c.PlayerId, c.Color, c.IsAi, c.Text)).ToList());
     }
 
     // Callers must hold _gate.
@@ -383,6 +386,8 @@ public sealed class GameRoom(string code, GameOptions options)
                 PhaseEndsAt,
                 now,
                 _players.Select(p => new PlayerDto(p.Id, p.Color, p.IsHost, p.IsGhost, HasActed(p))).ToList(),
+                _players.Count(p => p.IsAi),
+                _players.Count(p => p.IsAi && !p.IsGhost),
                 CurrentRound?.Kind,
                 CurrentRound?.Prompt,
                 EntriesVisible ? CurrentRound!.Quiz?.DisplayAnswer : null,
@@ -399,7 +404,8 @@ public sealed class GameRoom(string code, GameOptions options)
                     : null,
                 Phase == GamePhase.GameOver
                     ? new GameOverDto(
-                        AiEjected,
+                        _players.Count(p => p.IsAi && p.IsGhost),
+                        _players.Count(p => p.IsAi),
                         _players
                             .OrderByDescending(p => p.Score)
                             .Select(p => new UnmaskedPlayerDto(p.Id, p.Color, p.RealName, p.IsAi, p.Score))
