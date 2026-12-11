@@ -2,6 +2,9 @@
 
 .ship { max-width: 36rem; margin: 0 auto; padding: 2.5rem 1.25rem; }
 
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.mute { flex: none; font-size: 1.25rem; line-height: 1; padding: 0.5rem 0.6rem; }
+
 .title {
   /* Slab serif so the capital I in "AImong" has serifs and can't be read as a lowercase l. */
   font-family: 'Alfa Slab One', Rockwell, serif;

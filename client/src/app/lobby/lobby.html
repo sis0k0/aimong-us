@@ -1,5 +1,17 @@
 <main class="ship">
-  <h1 class="title">AImong Us</h1>
+  <div class="top">
+    <h1 class="title">AImong Us</h1>
+    <button
+      type="button"
+      class="mute"
+      (click)="sound.toggleMute()"
+      [attr.aria-pressed]="sound.muted()"
+      [attr.aria-label]="sound.muted() ? 'Turn sound on' : 'Mute sound'"
+      [title]="sound.muted() ? 'Turn sound on' : 'Mute sound'"
+    >
+      {{ sound.muted() ? '🔇' : '🔊' }}
+    </button>
+  </div>
 
   @if (game.error(); as err) {
     <p class="error" role="alert">{{ err }}</p>

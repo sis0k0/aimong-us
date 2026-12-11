@@ -21,6 +21,7 @@ A web-based social deduction game: players complete creative activities, discuss
 - Reveal: the most-voted player is ejected and becomes a ghost. A tie, or skips matching the top count, ejects nobody. Shows vote counts and the best entry.
 - Scoring: after each vote, each player privately sees their own points and running total. Everyone's scores stay hidden until Game Over, so nobody can work out who voted for the AI.
 - Game over: when the AI is ejected or rounds run out. Real names and a final leaderboard are revealed.
+- Sound effects for joins, phase changes, the last 5 seconds of a timer, sent answers and votes, chat messages, the reveal and the end of the game. Synthesized in the browser (no audio files); a mute button in the corner is remembered per browser.
 - AI player: every game gets one, with its own color and a made-up name. It answers prompts, chats in the Meeting (with a typing indicator, like humans) and votes, using Gemini on Vertex AI. It copies the humans' writing style and acts at human-looking moments.
 
 Not built yet: persistence, test bots, rejoining. See "Next steps" in `CLAUDE.md`.
