@@ -39,6 +39,20 @@ export class Lobby {
     return this.game.joinRoom(this.code().trim().toUpperCase(), this.name().trim());
   }
 
+  protected readonly copied = signal(false);
+  private copiedTimer?: ReturnType<typeof setTimeout>;
+
+  protected async copyCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      this.copied.set(true);
+      clearTimeout(this.copiedTimer);
+      this.copiedTimer = setTimeout(() => this.copied.set(false), 1500);
+    } catch {
+      // Clipboard can be blocked (e.g. insecure context); the code is still on screen to read out.
+    }
+  }
+
   protected start() {
     return this.game.startGame();
   }

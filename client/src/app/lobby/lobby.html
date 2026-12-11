@@ -8,7 +8,12 @@
   @if (game.room(); as room) {
     <section class="panel">
       <div class="room-head">
-        <p class="code">Room <strong>{{ room.code }}</strong></p>
+        <p class="code">
+          Room <strong>{{ room.code }}</strong>
+          <button type="button" class="copy" (click)="copyCode(room.code)" [attr.aria-label]="'Copy room code ' + room.code">
+            {{ copied() ? 'Copied!' : 'Copy' }}
+          </button>
+        </p>
         <p class="phase">
           {{ room.phase }}
           @if (room.round > 0) {

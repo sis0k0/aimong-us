@@ -28,6 +28,8 @@
 .room-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; }
 .room-head .phase { display: flex; align-items: center; white-space: nowrap; }
 .code { margin: 0; font-size: 1.1rem; }
+.code { display: flex; align-items: center; gap: 0.5rem; }
+.copy { padding: 0.3rem 0.7rem; font-size: 0.8rem; min-width: 4.5rem; }
 .code strong { font-family: var(--display-font); font-size: 2rem; letter-spacing: 0.15em; }
 .you { margin: 0; }
 
