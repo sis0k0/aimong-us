@@ -58,11 +58,24 @@ export interface UnmaskedPlayer {
   color: string;
   realName: string;
   isAi: boolean;
+  score: number;
 }
 
 export interface GameOver {
   aiCaught: boolean;
+  /** Sorted by score, highest first. */
   players: UnmaskedPlayer[];
+}
+
+export interface ScoreLine {
+  reason: string;
+  points: number;
+}
+
+/** Sent privately to each player at Reveal. Scores stay hidden from others until Game Over. */
+export interface MyScore {
+  total: number;
+  thisRound: ScoreLine[];
 }
 
 export interface ChatMessage {

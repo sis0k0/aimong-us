@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using AImongUs.Server.Contracts;
 using AImongUs.Server.Game;
 
@@ -174,8 +173,7 @@ public sealed class AiBrain(GameRoom room, GameActions actions, AiWriter writer,
         return pool[Random.Shared.Next(pool.Count)].Id;
     }
 
-    private static bool Mentions(string text, string color) =>
-        Regex.IsMatch(text, $@"\b{Regex.Escape(color)}\b", RegexOptions.IgnoreCase);
+    private static bool Mentions(string text, string color) => Scoring.Mentions(text, color);
 
     private static DateTimeOffset PointInPhase(AiView view, double from, double to)
     {

@@ -59,6 +59,7 @@ Done:
 - Chat: `GameRoom.AuthorizeChat` allows it only in Lobby and Meeting; the client disables the input otherwise. Ghosts can chat.
 - Voting: `CastVote(suspectId, bestEntryId)`; null suspect = skip, ghosts must pass null. Ballots are editable and the phase ends early once everyone has voted. `TallyVotes` runs when Vote ends: a unique leader with more votes than skips is ejected (becomes a ghost); a tie or skip win ejects nobody. Ejecting the AI sets `AiEjected` and goes to `GameOver` after Reveal. `PlayerDto.HasSubmitted` means "acted this phase" (answered or voted).
 - AI player (text only): `GameRoom.Start` adds one AI (`IsAi`, fake `ai:` connection id, random color and name). `Ai/AiPlayerService` steps one `AiBrain` per room every 300ms using `GameRoom.GetAiView()` (only what a client could see, plus its own identity). It acts through `Game/GameActions`, the same code the hub uses, so its broadcasts look identical to a human's. Behaviour: answers at 35-80% of the Activity timer (or 2-6s after all humans have answered); replies to ~1 in 3 chat messages (85% when its color is mentioned) with read and typing delays and `PlayerTyping` events; votes with the crowd (the most-mentioned human) at 30-75% of the Vote timer. `Ai/AiWriter` builds the Gemini prompts from recent human entries and chat and post-processes output (lowercase/periods to match the humans, occasional typo). If the LLM is off or failing, it falls back to `Prompts.Fallbacks` and canned chat lines.
+- Scoring (`Game/Scoring.cs`, values as constants): +100 voted for the AI; +50 first human to name the AI's color in that round's chat; +25 per best-entry vote received (anyone); AI gets +25 per human suspect vote on someone else and +50 per round not ejected; +30 to a wrongly ejected human. Calculated in `TallyVotes` and added to `Player.Score`. Scores are private during the game: the ticker sends `ScoreUpdated(MyScoreDto)` to each human's connection at Reveal. Public totals appear only in `GameOverDto` (sorted). Showing totals earlier would reveal who voted for the AI.
 - Typing indicator: clients call `Typing()` (throttled to every 2s) while typing in chat, and the server sends `PlayerTyping` to everyone else. Humans need it too, so it doesn't give the AI away.
 - `GameRoom.IsEmpty` ignores the AI. At most `MaxPlayers - 1` humans can join, leaving a slot for the AI.
 - Text activity: `SubmitEntry` (editable until time's up; phase ends early once everyone has answered), prompts from `Game/Prompts.cs`, rounds and entries kept in `GameRoom._rounds` for the whole game. Entries are hidden until Gallery, then shown shuffled.
@@ -74,7 +75,6 @@ Done:
 
 ## Next steps (in order)
 
-1. Scoring (see Game rules), shown at Reveal and Game Over.
 1. Test-bot mode: fake human players for testing with one browser.
 1. MongoDB persistence at phase changes.
 1. Rejoin after a dropped connection (players are currently removed on disconnect).

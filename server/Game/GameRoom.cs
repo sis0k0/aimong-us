@@ -244,7 +244,10 @@ public sealed class GameRoom(string code, GameOptions options)
             if (ejected.IsAi) AiEjected = true;
         }
 
-        return new RevealResult(ejected?.Id, ejected?.IsAi ?? false, suspectVotes, skips, bestEntryVotes);
+        var points = Scoring.ScoreRound(round, _players, _chat.Where(c => c.Round == round.Number).ToList(), ejected);
+        foreach (var player in _players) player.Score += points[player.Id].Sum(l => l.Points);
+
+        return new RevealResult(ejected?.Id, ejected?.IsAi ?? false, suspectVotes, skips, bestEntryVotes, points);
     }
 
     // Callers must hold _gate. The AI uses a fake connection id and acts through the same methods as humans.
@@ -365,8 +368,28 @@ public sealed class GameRoom(string code, GameOptions options)
                 Phase == GamePhase.GameOver
                     ? new GameOverDto(
                         AiEjected,
-                        _players.Select(p => new UnmaskedPlayerDto(p.Id, p.Color, p.RealName, p.IsAi)).ToList())
+                        _players
+                            .OrderByDescending(p => p.Score)
+                            .Select(p => new UnmaskedPlayerDto(p.Id, p.Color, p.RealName, p.IsAi, p.Score))
+                            .ToList())
                     : null);
+        }
+    }
+
+    /// <summary>Each human's own points for the last vote plus their total, to send privately at Reveal.</summary>
+    public IReadOnlyList<(string ConnectionId, MyScoreDto Score)> PrivateScores()
+    {
+        lock (_gate)
+        {
+            if (CurrentRound?.Result is not { } result) return [];
+            return _players
+                .Where(p => !p.IsAi)
+                .Select(p => (p.ConnectionId, new MyScoreDto(
+                    p.Score,
+                    result.Points.TryGetValue(p.Id, out var lines)
+                        ? lines.Select(l => new ScoreLineDto(l.Reason, l.Points)).ToList()
+                        : [])))
+                .ToList();
         }
     }
 

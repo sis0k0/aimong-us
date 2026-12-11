@@ -28,3 +28,8 @@
 .tally li, .unmasked li { display: flex; align-items: center; gap: 0.5rem; }
 .tally strong { margin-left: auto; font-variant-numeric: tabular-nums; }
 .tag.ai { color: var(--alarm); border-color: var(--alarm); }
+
+.rank { width: 1.4rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.unmasked .score { margin-left: auto; font-variant-numeric: tabular-nums; }
+.unmasked .winner { font-size: 1.1rem; }
+.unmasked .winner .score { color: var(--alarm); }

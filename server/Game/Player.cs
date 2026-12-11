@@ -9,4 +9,5 @@ public sealed class Player
     public bool IsAi { get; init; }
     public bool IsHost { get; set; }
     public bool IsGhost { get; set; }
+    public int Score { get; set; }
 }

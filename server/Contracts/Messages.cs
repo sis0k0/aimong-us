@@ -46,9 +46,15 @@ public record RevealDto(
     IReadOnlyList<VoteCountDto> BestEntryVotes);
 
 /// <summary>Real names and the AI's identity. Only ever sent once the game has ended.</summary>
-public record UnmaskedPlayerDto(string Id, string Color, string RealName, bool IsAi);
+public record UnmaskedPlayerDto(string Id, string Color, string RealName, bool IsAi, int Score);
 
+/// <param name="Players">Sorted by score, highest first.</param>
 public record GameOverDto(bool AiCaught, IReadOnlyList<UnmaskedPlayerDto> Players);
+
+public record ScoreLineDto(string Reason, int Points);
+
+/// <summary>Sent privately to each player at Reveal. Scores stay hidden from others until Game Over.</summary>
+public record MyScoreDto(int Total, IReadOnlyList<ScoreLineDto> ThisRound);
 
 public record ChatMessageDto(string PlayerId, string Color, string Text, DateTimeOffset SentAt);
 
@@ -61,4 +67,6 @@ public interface IGameClient
     Task ChatMessage(ChatMessageDto message);
     /// <summary>A player is typing in chat. Clients show an indicator for a few seconds after each event.</summary>
     Task PlayerTyping(string playerId);
+    /// <summary>Your own points for the round just voted on, sent only to you at Reveal.</summary>
+    Task ScoreUpdated(MyScoreDto score);
 }

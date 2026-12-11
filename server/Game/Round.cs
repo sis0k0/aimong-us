@@ -26,7 +26,9 @@ public sealed record RevealResult(
     bool EjectedWasAi,
     IReadOnlyDictionary<string, int> SuspectVotes,
     int Skips,
-    IReadOnlyDictionary<string, int> BestEntryVotes);
+    IReadOnlyDictionary<string, int> BestEntryVotes,
+    /// <summary>Points earned this round, by player id. Private: each player only ever sees their own.</summary>
+    IReadOnlyDictionary<string, List<ScoreLine>> Points);
 
 public sealed class Entry
 {

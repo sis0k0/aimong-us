@@ -10,10 +10,11 @@
       }
     </p>
 
-    <h2 class="heading">Who was who</h2>
-    <ul class="unmasked">
+    <h2 class="heading">Final scores</h2>
+    <ol class="unmasked">
       @for (p of r.players; track p.id) {
-        <li>
+        <li [class.winner]="$first">
+          <span class="rank">{{ $index + 1 }}</span>
           <span class="visor" [style.background]="colors[p.color]"></span>
           {{ p.color }}
           <strong>{{ p.realName }}</strong>
@@ -23,8 +24,9 @@
           @if (p.id === game.playerId()) {
             <span class="tag">you</span>
           }
+          <strong class="score">{{ p.score }}</strong>
         </li>
       }
-    </ul>
+    </ol>
   </section>
 }
