@@ -1,23 +1,51 @@
-<section class="panel briefing" [class.traitor]="isTraitor() && !scanning()" aria-labelledby="briefing-title">
+<dialog
+  #dialog
+  class="briefing"
+  [class.traitor]="isTraitor() && !scanning()"
+  [class.stamped]="!scanning()"
+  aria-labelledby="briefing-title"
+  (cancel)="cancel($event)"
+>
   <p class="scan-label" id="briefing-title">
     <span aria-hidden="true">░░</span>
-    {{ scanning() ? 'Scanning crewmate' : 'Scan complete' }}
+    {{ scanning() ? 'Scanning crewmate' : 'Identity confirmed' }}
     <span aria-hidden="true">░░</span>
   </p>
 
-  <div class="scanner" aria-hidden="true">
+  <div class="hero" aria-hidden="true">
     @if (me()?.color; as color) {
       <span class="visor huge" [style.background]="colors[color]">
         @if (scanning()) {
           <i class="beam"></i>
         }
+        <i class="shine"></i>
       </span>
     }
-    <div class="meter">
+
+    @if (!scanning()) {
+      @if (!isTraitor()) {
+        <div class="burst">
+          @for (c of confetti; track $index) {
+            <i
+              [style.background]="c.color"
+              [style.--angle]="c.angle + 'deg'"
+              [style.--distance]="c.distance + 'px'"
+              [style.animation-delay.s]="c.delay"
+            ></i>
+          }
+        </div>
+      }
+      <p class="stamp">{{ isTraitor() ? 'Traitor' : 'Crew' }}</p>
+    }
+  </div>
+
+  @if (scanning()) {
+    <div class="meter" aria-hidden="true">
       <div class="meter-track"><i [style.width.%]="percent()"></i></div>
       <span class="percent">{{ percent() }}%</span>
     </div>
-  </div>
+    <p class="quip" aria-live="polite">{{ quip() }}</p>
+  }
 
   <ol class="terminal" aria-hidden="true">
     @for (line of shown(); track line.label) {
@@ -25,16 +53,24 @@
         <span class="caret">&gt;</span>
         <span class="label">{{ line.label }}</span>
         <span class="dots"></span>
-        <span class="value" [class]="line.tone ?? ''" [class.glitching]="line.glitch && line.done">
-          {{ line.text }}
-          @if (line.done) {
-            @for (c of line.visors ?? []; track c) {
-              <span class="visor" [style.background]="colors[c]"></span>
+        @if (line.rounds; as rounds) {
+          <span class="value chips">
+            @for (kind of rounds; track $index) {
+              <span class="chip" [style.--i]="$index">{{ roundIcons[kind] }} {{ kind }}</span>
             }
-          } @else {
-            <span class="cursor">_</span>
-          }
-        </span>
+          </span>
+        } @else {
+          <span class="value" [class]="line.tone ?? ''">
+            {{ line.text }}
+            @if (line.done) {
+              @for (c of line.visors ?? []; track c) {
+                <span class="visor" [style.background]="colors[c]"></span>
+              }
+            } @else {
+              <span class="cursor">_</span>
+            }
+          </span>
+        }
       </li>
     }
   </ol>
@@ -42,10 +78,18 @@
 
   @if (done()) {
     <p class="tip">{{ tip() }}</p>
-    @if (ready()) {
-      <p class="hint">Ready. Waiting for {{ waitingOn() }} more…</p>
-    } @else {
-      <button type="button" class="emergency ready" (click)="game.ready()">I'm ready</button>
-    }
+    <div class="footer">
+      @if (ready()) {
+        <p class="hint">Ready! Waiting for the rest of the crew…</p>
+      } @else {
+        <button type="button" class="emergency ready" (click)="game.ready()" autofocus>I'm ready</button>
+      }
+      <div class="squad" [attr.aria-label]="readyCount() + ' of ' + squad().length + ' ready'">
+        @for (p of squad(); track p.id) {
+          <span class="visor" [class.is-ready]="p.hasSubmitted" [style.background]="p.color ? colors[p.color] : null"></span>
+        }
+        <span class="count">{{ readyCount() }}/{{ squad().length }}</span>
+      </div>
+    </div>
   }
-</section>
+</dialog>

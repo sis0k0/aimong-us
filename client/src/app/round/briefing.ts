@@ -1,30 +1,47 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { ActivityKind } from '../core/contracts';
 import { CREW_COLORS } from '../core/crew-colors';
 import { GameService } from '../core/game.service';
 import { SoundService } from '../core/sound.service';
 
 /** One animation frame. Everything below is counted in frames. */
 const FRAME_MS = 40;
-/** How long the scan line sweeps before the role is decoded (~2.2s). */
-const SCAN_FRAMES = 55;
-/** Gap between terminal lines starting to decode (~0.5s). */
-const LINE_GAP = 12;
+/** How long the scanner sweeps before the role stamp lands (~2.8s). */
+const SCAN_FRAMES = 70;
+/** How long each joke scan message stays up. */
+const QUIP_FRAMES = 14;
+/** Pause after the stamp before the details start decoding. */
+const AFTER_STAMP = 20;
+/** Gap between detail lines starting. */
+const LINE_GAP = 11;
 /** Characters resolved per frame while a line decodes. */
-const CHARS_PER_FRAME = 0.8;
+const CHARS_PER_FRAME = 0.9;
 const GLYPHS = '█▓▒░#%&@$*!?<>/=+';
+
+const SCAN_QUIPS = [
+  'Checking for a pulse…',
+  'Counting fingers…',
+  'Sniffing for silicon…',
+  'Asking it to click all the traffic lights…',
+  'Measuring typo levels…',
+];
+
+const ROUND_ICONS: Record<ActivityKind, string> = { Draw: '🎨', Write: '✍️', Quiz: '🧠' };
 
 interface Line {
   label: string;
+  /** Decoded text; empty for the rounds line, which shows chips instead. */
   value: string;
   tone?: 'alarm' | 'accent';
   /** Crew colors to show as visors once the line has decoded. */
   visors?: string[];
-  glitch?: boolean;
+  rounds?: ActivityKind[];
 }
 
 /**
- * The start-of-game briefing: a scanner sweeps your visor, then your role, the rounds and the goal
- * decode line by line like a terminal. Traitors also see who the AIs are.
+ * The start-of-game briefing, shown as a modal that takes over the screen: a scanner sweeps your
+ * visor, your role is stamped on, then the AIs (traitor only), rounds and goal decode line by line.
+ * Stays open until the phase ends, showing who's ready.
  */
 @Component({
   selector: 'app-briefing',
@@ -34,20 +51,31 @@ interface Line {
 export class Briefing {
   protected readonly game = inject(GameService);
   protected readonly colors = CREW_COLORS;
+  protected readonly roundIcons = ROUND_ICONS;
   private readonly sound = inject(SoundService);
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly frame = signal(0);
-  /** Frame at which the scan finished; null while still scanning (or waiting for the role to arrive). */
-  private readonly scanEnd = signal<number | null>(null);
+  /** Frame at which the stamp landed; null while still scanning (or waiting for the role to arrive). */
+  private readonly stampAt = signal<number | null>(null);
 
   protected readonly me = this.game.me;
   protected readonly isTraitor = computed(() => this.game.myRole()?.role === 'Traitor');
-  protected readonly scanning = computed(() => this.scanEnd() === null);
+  protected readonly scanning = computed(() => this.stampAt() === null);
   /** Holds just short of 100% until the server has sent this player's role. */
   protected readonly percent = computed(() =>
     this.scanning() ? Math.min(97, Math.floor((this.frame() / SCAN_FRAMES) * 100)) : 100,
   );
+  protected readonly quip = computed(() => SCAN_QUIPS[Math.floor(this.frame() / QUIP_FRAMES) % SCAN_QUIPS.length]);
+
+  /** Confetti for the crew's stamp, made once. */
+  protected readonly confetti = Array.from({ length: 28 }, (_, i) => ({
+    angle: (i / 28) * 360 + Math.random() * 12,
+    distance: 90 + Math.random() * 110,
+    color: ['#e5484d', '#ffc53d', '#30a46c', '#3e63dd', '#8e4ec6', '#ff8fd0'][i % 6],
+    delay: Math.random() * 0.12,
+  }));
 
   private readonly lines = computed<Line[]>(() => {
     const role = this.game.myRole();
@@ -56,39 +84,43 @@ export class Briefing {
     if (!role || !color || !room) return [];
 
     const ais = room.aiCount;
+    const identity: Line = { label: 'IDENTITY', value: color.toUpperCase(), visors: [color] };
+    const rounds: Line = { label: 'ROUNDS', value: '', rounds: role.roundPlan };
+    const eachRound: Line = { label: 'EACH ROUND', value: 'ANSWER > GALLERY > MEETING > VOTE' };
+
     if (role.role === 'Traitor') {
       const aiNames = role.aiColors.map((c) => c.toUpperCase()).join(' + ');
       return [
-        { label: 'IDENTITY', value: color.toUpperCase(), visors: [color] },
-        { label: 'ROLE', value: 'TRAITOR', tone: 'alarm', glitch: true },
+        identity,
         { label: ais === 1 ? 'YOUR AI' : 'YOUR AIS', value: aiNames, tone: 'alarm', visors: role.aiColors },
-        { label: 'ROUNDS', value: role.roundPlan.map((k) => k.toUpperCase()).join(' / ') },
-        { label: 'EACH ROUND', value: 'ANSWER > GALLERY > MEETING > VOTE' },
+        rounds,
+        eachRound,
         { label: 'OBJECTIVE', value: `KEEP ${aiNames} ALIVE. FRAME THE HUMANS.`, tone: 'alarm' },
       ];
     }
     return [
-      { label: 'IDENTITY', value: color.toUpperCase(), visors: [color] },
-      { label: 'ROLE', value: 'CREW', tone: 'accent' },
+      identity,
       { label: 'AI UNITS', value: `${ais} HIDDEN AMONG YOU`, tone: 'alarm' },
       ...(room.hasTraitor ? [{ label: 'WARNING', value: '1 HUMAN IS SECRETLY HELPING THEM', tone: 'alarm' } as Line] : []),
-      { label: 'ROUNDS', value: role.roundPlan.map((k) => k.toUpperCase()).join(' / ') },
-      { label: 'EACH ROUND', value: 'ANSWER > GALLERY > MEETING > VOTE' },
+      rounds,
+      eachRound,
       { label: 'OBJECTIVE', value: ais === 1 ? 'FIND THE AI AND VOTE IT OUT' : 'FIND BOTH AIS AND VOTE THEM OUT', tone: 'accent' },
     ];
   });
 
-  /** The lines that have started decoding, with their text scrambled until resolved. */
+  /** The lines that have started, with text scrambled until resolved. */
   protected readonly shown = computed(() => {
-    const end = this.scanEnd();
-    if (end === null) return [];
+    const stamp = this.stampAt();
+    if (stamp === null) return [];
     const frame = this.frame();
     return this.lines()
       .map((line, i) => {
-        const start = end + i * LINE_GAP;
+        const start = stamp + AFTER_STAMP + i * LINE_GAP;
         if (frame < start) return null;
         const resolved = Math.floor((frame - start) * CHARS_PER_FRAME);
-        return { ...line, text: scramble(line.value, resolved), done: resolved >= line.value.length };
+        // The rounds line has no text to decode; give its chips a moment to pop in.
+        const done = line.rounds ? frame - start >= 8 : resolved >= line.value.length;
+        return { ...line, text: scramble(line.value, resolved), done };
       })
       .filter((l) => l !== null);
   });
@@ -100,22 +132,30 @@ export class Briefing {
 
   /** Full text of the briefing for screen readers, which would otherwise hear the scrambled glyphs. */
   protected readonly summary = computed(() =>
-    this.done() ? this.lines().map((l) => `${l.label.toLowerCase()}: ${l.value.toLowerCase()}.`).join(' ') : '',
+    this.done()
+      ? [
+          `You're ${this.isTraitor() ? 'the traitor' : 'crew'}.`,
+          ...this.lines().map((l) => `${l.label.toLowerCase()}: ${(l.rounds?.join(', ') ?? l.value).toLowerCase()}.`),
+        ].join(' ')
+      : '',
   );
 
   protected readonly tip = computed(() =>
     this.isTraitor()
       ? "Nobody knows you're the traitor. Blend in, never vote out your AI, and push suspicion onto real players: +100 every time a human gets ejected."
-      : 'Each round: answer the prompt, study everyone\'s entries, argue in the meeting, then vote for who you think is the AI.',
+      : "Each round: answer the prompt, study everyone's entries, argue in the meeting, then vote for who you think is the AI.",
   );
 
   protected readonly ready = computed(() => this.me()?.hasSubmitted ?? false);
-  protected readonly waitingOn = computed(() => this.game.room()?.players.filter((p) => !p.hasSubmitted).length ?? 0);
+  protected readonly squad = computed(() => this.game.room()?.players ?? []);
+  protected readonly readyCount = computed(() => this.squad().filter((p) => p.hasSubmitted).length);
 
   constructor() {
+    afterNextRender(() => this.dialog().nativeElement.showModal());
+
     if (this.reducedMotion) {
       // No animation: show the whole briefing as soon as the role is known.
-      this.scanEnd.set(0);
+      this.stampAt.set(0);
       this.frame.set(100_000);
       return;
     }
@@ -125,20 +165,27 @@ export class Briefing {
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
+  /** Escape shouldn't close the briefing; it closes by itself when round 1 starts. */
+  protected cancel(event: Event) {
+    event.preventDefault();
+  }
+
   private tick() {
     if (this.done()) return;
     const frame = this.frame() + 1;
     this.frame.set(frame);
 
-    const end = this.scanEnd();
-    if (end === null) {
-      if (frame >= SCAN_FRAMES && this.lines().length > 0) this.scanEnd.set(frame);
+    const stamp = this.stampAt();
+    if (stamp === null) {
+      if (frame >= SCAN_FRAMES && this.lines().length > 0) {
+        this.stampAt.set(frame);
+        this.sound.play(this.isTraitor() ? 'traitor' : 'stamp');
+      }
       return;
     }
-    // A blip as each line starts decoding, and something ominous for the traitor's role line.
-    const startedIndex = (frame - end) / LINE_GAP;
-    const line = Number.isInteger(startedIndex) ? this.lines()[startedIndex] : undefined;
-    if (line) this.sound.play(line.label === 'ROLE' && this.isTraitor() ? 'traitor' : 'decode');
+    // A blip as each detail line starts.
+    const index = (frame - stamp - AFTER_STAMP) / LINE_GAP;
+    if (Number.isInteger(index) && this.lines()[index]) this.sound.play('decode');
   }
 }
 

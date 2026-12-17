@@ -15,6 +15,7 @@ export type SoundName =
   | 'aiSurvived'
   | 'scan'
   | 'decode'
+  | 'stamp'
   | 'traitor';
 
 const MUTE_KEY = 'aimong-us:muted';
@@ -97,6 +98,11 @@ export class SoundService {
         break;
       case 'decode':
         this.tone(1300 + Math.random() * 500, t, 0.035, 'square', 0.05);
+        break;
+      case 'stamp':
+        // A thud, then a bright little fanfare.
+        this.tone(140, t, 0.18, 'square', 0.25, 60);
+        [659, 880, 1175].forEach((f, i) => this.tone(f, t + 0.12 + i * 0.07, 0.16, 'triangle', 0.2));
         break;
       case 'traitor':
         // Low, uneasy and slightly detuned.
