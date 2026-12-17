@@ -88,11 +88,11 @@ Phase lengths and the number of rounds live under `Game` in `server/appsettings.
 | Setting | Default | Development |
 | --- | --- | --- |
 | `MaxRounds` | 3 | 3 |
-| `ActivitySeconds` | 60 | 10 |
-| `DrawSeconds` | 90 | 30 |
+| `ActivitySeconds` | 75 | 20 |
+| `DrawSeconds` | 105 | 40 |
 | `GallerySeconds` | 15 | 5 |
-| `MeetingSeconds` | 40 | 15 |
-| `VoteSeconds` | 20 | 10 |
+| `MeetingSeconds` | 50 | 25 |
+| `VoteSeconds` | 30 | 20 |
 | `RevealSeconds` | 8 | 5 |
 
 `dotnet run` uses the Development environment, so `appsettings.Development.json` applies the short timers locally. To override one for a single run, use an environment variable with a double underscore:
