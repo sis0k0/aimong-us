@@ -8,7 +8,11 @@
 >
   <p class="scan-label" id="briefing-title">
     <span aria-hidden="true">░░</span>
-    {{ scanning() ? 'Scanning crewmate' : 'Identity confirmed' }}
+    @if (scanning()) {
+      Scanning crewmate
+    } @else {
+      You're {{ me()?.color }}
+    }
     <span aria-hidden="true">░░</span>
   </p>
 
@@ -47,37 +51,33 @@
     <p class="quip" aria-live="polite">{{ quip() }}</p>
   }
 
-  <ol class="terminal" aria-hidden="true">
-    @for (line of shown(); track line.label) {
-      <li>
-        <span class="caret">&gt;</span>
-        <span class="label">{{ line.label }}</span>
-        <span class="dots"></span>
-        @if (line.rounds; as rounds) {
-          <span class="value chips">
-            @for (kind of rounds; track $index) {
-              <span class="chip" [style.--i]="$index">{{ roundIcons[kind] }} {{ kind }}</span>
+  <ol class="steps" aria-live="polite">
+    @for (step of shown(); track $index; let last = $last) {
+      <li [class.current]="last && !done()" [class]="step.tone ?? ''">
+        <span class="icon" aria-hidden="true">{{ step.icon }}</span>
+        <span class="step-body">
+          <span class="step-text">
+            {{ step.text }}
+            @for (c of step.visors ?? []; track c) {
+              <span class="ai-color"><span class="visor" [style.background]="colors[c]"></span>{{ c }}</span>
             }
           </span>
-        } @else {
-          <span class="value" [class]="line.tone ?? ''">
-            {{ line.text }}
-            @if (line.done) {
-              @for (c of line.visors ?? []; track c) {
-                <span class="visor" [style.background]="colors[c]"></span>
+          @if (step.rounds; as rounds) {
+            <span class="chips">
+              @for (kind of rounds; track $index) {
+                <span class="chip" [style.--i]="$index">{{ roundIcons[kind] }} {{ kind }}</span>
               }
-            } @else {
-              <span class="cursor">_</span>
-            }
-          </span>
-        }
+            </span>
+          }
+          @if (step.sub) {
+            <span class="sub">{{ step.sub }}</span>
+          }
+        </span>
       </li>
     }
   </ol>
-  <p class="sr-only" aria-live="polite">{{ summary() }}</p>
 
   @if (done()) {
-    <p class="tip">{{ tip() }}</p>
     <div class="footer">
       @if (ready()) {
         <p class="hint">Ready! Waiting for the rest of the crew…</p>

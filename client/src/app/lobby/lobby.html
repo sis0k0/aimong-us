@@ -1,6 +1,6 @@
 <main class="ship">
   <div class="top">
-    <h1 class="title">AImong Us</h1>
+    <h1 class="title">AI-mong Us</h1>
     <div class="toggles">
       <app-theme-picker />
       <button
@@ -205,8 +205,6 @@
         <span class="hint">Only revealed at the end of the game.</span>
       </label>
 
-      <button class="emergency" (click)="create()" [disabled]="!name().trim()">Create room</button>
-
       <div class="join">
         <label class="field">
           Room code
@@ -214,12 +212,18 @@
             class="code-input"
             [value]="code()"
             (input)="code.set(value($event).toUpperCase())"
+            (keyup.enter)="canJoin() && join()"
             maxlength="4"
             autocomplete="off"
           />
         </label>
-        <button (click)="join()" [disabled]="!canJoin()">Join room</button>
+        <button class="emergency" (click)="join()" [disabled]="!canJoin()">Join room</button>
       </div>
+
+      <p class="create">
+        No code?
+        <button type="button" class="small" (click)="create()" [disabled]="!name().trim()">Create a new room</button>
+      </p>
     </section>
   }
 </main>

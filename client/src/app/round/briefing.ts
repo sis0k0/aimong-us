@@ -10,13 +10,10 @@ const FRAME_MS = 40;
 const SCAN_FRAMES = 70;
 /** How long each joke scan message stays up. */
 const QUIP_FRAMES = 14;
-/** Pause after the stamp before the details start decoding. */
-const AFTER_STAMP = 20;
-/** Gap between detail lines starting. */
-const LINE_GAP = 11;
-/** Characters resolved per frame while a line decodes. */
-const CHARS_PER_FRAME = 0.9;
-const GLYPHS = '█▓▒░#%&@$*!?<>/=+';
+/** Pause after the stamp before the first step appears. */
+const AFTER_STAMP = 22;
+/** Time each step gets on its own before the next one appears (~1.6s), so there's one thing to read at a time. */
+const STEP_GAP = 40;
 
 const SCAN_QUIPS = [
   'Checking for a pulse…',
@@ -28,19 +25,23 @@ const SCAN_QUIPS = [
 
 const ROUND_ICONS: Record<ActivityKind, string> = { Draw: '🎨', Write: '✍️', Quiz: '🧠' };
 
-interface Line {
-  label: string;
-  /** Decoded text; empty for the rounds line, which shows chips instead. */
-  value: string;
+/** One short thing to take in. Steps appear one at a time. */
+interface Step {
+  icon: string;
+  text: string;
+  /** A smaller second line. */
+  sub?: string;
   tone?: 'alarm' | 'accent';
-  /** Crew colors to show as visors once the line has decoded. */
+  /** Crew colors to show as visors after the text. */
   visors?: string[];
+  /** Shown as icon chips. */
   rounds?: ActivityKind[];
 }
 
 /**
  * The start-of-game briefing, shown as a modal that takes over the screen: a scanner sweeps your
- * visor, your role is stamped on, then the AIs (traitor only), rounds and goal decode line by line.
+ * visor, your role is stamped on, then a few short steps (the AIs, the rounds, the goal) appear one
+ * at a time.
  * Stays open until the phase ends, showing who's ready.
  */
 @Component({
@@ -77,74 +78,43 @@ export class Briefing {
     delay: Math.random() * 0.12,
   }));
 
-  private readonly lines = computed<Line[]>(() => {
+  protected readonly steps = computed<Step[]>(() => {
     const role = this.game.myRole();
-    const color = this.me()?.color;
     const room = this.game.room();
-    if (!role || !color || !room) return [];
+    if (!role || !room) return [];
 
     const ais = room.aiCount;
-    const identity: Line = { label: 'IDENTITY', value: color.toUpperCase(), visors: [color] };
-    const rounds: Line = { label: 'ROUNDS', value: '', rounds: role.roundPlan };
-    const eachRound: Line = { label: 'EACH ROUND', value: 'ANSWER > GALLERY > MEETING > VOTE' };
-
+    const rounds: Step = { icon: '🔁', text: `${role.roundPlan.length} rounds`, rounds: role.roundPlan, sub: 'Each one: answer, chat, vote' };
     if (role.role === 'Traitor') {
-      const aiNames = role.aiColors.map((c) => c.toUpperCase()).join(' + ');
       return [
-        identity,
-        { label: ais === 1 ? 'YOUR AI' : 'YOUR AIS', value: aiNames, tone: 'alarm', visors: role.aiColors },
+        { icon: '🤖', text: ais === 1 ? 'Your AI:' : 'Your AIs:', visors: role.aiColors, tone: 'alarm' },
         rounds,
-        eachRound,
-        { label: 'OBJECTIVE', value: `KEEP ${aiNames} ALIVE. FRAME THE HUMANS.`, tone: 'alarm' },
+        { icon: '🎯', text: 'Keep them alive. Frame the humans.', sub: '+100 every time a human gets voted out', tone: 'alarm' },
       ];
     }
     return [
-      identity,
-      { label: 'AI UNITS', value: `${ais} HIDDEN AMONG YOU`, tone: 'alarm' },
-      ...(room.hasTraitor ? [{ label: 'WARNING', value: '1 HUMAN IS SECRETLY HELPING THEM', tone: 'alarm' } as Line] : []),
+      { icon: '🤖', text: ais === 1 ? '1 AI is hiding among you' : `${ais} AIs are hiding among you`, tone: 'alarm' },
+      ...(room.hasTraitor ? [{ icon: '🕵️', text: '1 human is secretly helping them', tone: 'alarm' } as Step] : []),
       rounds,
-      eachRound,
-      { label: 'OBJECTIVE', value: ais === 1 ? 'FIND THE AI AND VOTE IT OUT' : 'FIND BOTH AIS AND VOTE THEM OUT', tone: 'accent' },
+      { icon: '🎯', text: ais === 1 ? 'Find the AI and vote it out' : 'Find the AIs and vote them out', tone: 'accent' },
     ];
   });
 
-  /** The lines that have started, with text scrambled until resolved. */
-  protected readonly shown = computed(() => {
+  /** How many steps are showing so far. */
+  private readonly shownCount = computed(() => {
     const stamp = this.stampAt();
-    if (stamp === null) return [];
-    const frame = this.frame();
-    return this.lines()
-      .map((line, i) => {
-        const start = stamp + AFTER_STAMP + i * LINE_GAP;
-        if (frame < start) return null;
-        const resolved = Math.floor((frame - start) * CHARS_PER_FRAME);
-        // The rounds line has no text to decode; give its chips a moment to pop in.
-        const done = line.rounds ? frame - start >= 8 : resolved >= line.value.length;
-        return { ...line, text: scramble(line.value, resolved), done };
-      })
-      .filter((l) => l !== null);
+    if (stamp === null) return 0;
+    const elapsed = this.frame() - stamp - AFTER_STAMP;
+    return elapsed < 0 ? 0 : Math.min(this.steps().length, Math.floor(elapsed / STEP_GAP) + 1);
   });
 
+  protected readonly shown = computed(() => this.steps().slice(0, this.shownCount()));
+  /** The Ready button appears a beat after the last step. */
   protected readonly done = computed(() => {
-    const shown = this.shown();
-    return shown.length > 0 && shown.length === this.lines().length && shown.every((l) => l.done);
+    const stamp = this.stampAt();
+    const total = this.steps().length;
+    return stamp !== null && total > 0 && this.frame() - stamp - AFTER_STAMP >= (total - 1) * STEP_GAP + 20;
   });
-
-  /** Full text of the briefing for screen readers, which would otherwise hear the scrambled glyphs. */
-  protected readonly summary = computed(() =>
-    this.done()
-      ? [
-          `You're ${this.isTraitor() ? 'the traitor' : 'crew'}.`,
-          ...this.lines().map((l) => `${l.label.toLowerCase()}: ${(l.rounds?.join(', ') ?? l.value).toLowerCase()}.`),
-        ].join(' ')
-      : '',
-  );
-
-  protected readonly tip = computed(() =>
-    this.isTraitor()
-      ? "Nobody knows you're the traitor. Blend in, never vote out your AI, and push suspicion onto real players: +100 every time a human gets ejected."
-      : "Each round: answer the prompt, study everyone's entries, argue in the meeting, then vote for who you think is the AI.",
-  );
 
   protected readonly ready = computed(() => this.me()?.hasSubmitted ?? false);
   protected readonly squad = computed(() => this.game.room()?.players ?? []);
@@ -177,24 +147,14 @@ export class Briefing {
 
     const stamp = this.stampAt();
     if (stamp === null) {
-      if (frame >= SCAN_FRAMES && this.lines().length > 0) {
+      if (frame >= SCAN_FRAMES && this.steps().length > 0) {
         this.stampAt.set(frame);
         this.sound.play(this.isTraitor() ? 'traitor' : 'stamp');
       }
       return;
     }
-    // A blip as each detail line starts.
-    const index = (frame - stamp - AFTER_STAMP) / LINE_GAP;
-    if (Number.isInteger(index) && this.lines()[index]) this.sound.play('decode');
+    // A blip as each step appears.
+    const index = (frame - stamp - AFTER_STAMP) / STEP_GAP;
+    if (Number.isInteger(index) && this.steps()[index]) this.sound.play('decode');
   }
-}
-
-/** The first `resolved` characters of the text, then random glyphs (spaces stay spaces). */
-function scramble(text: string, resolved: number) {
-  if (resolved >= text.length) return text;
-  let out = text.slice(0, resolved);
-  for (let i = resolved; i < text.length; i++) {
-    out += text[i] === ' ' ? ' ' : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-  }
-  return out;
 }

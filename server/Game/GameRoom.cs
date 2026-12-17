@@ -443,7 +443,7 @@ public sealed class GameRoom(string code, GameOptions options)
         var seconds = phase switch
         {
             GamePhase.Briefing => options.BriefingSeconds,
-            GamePhase.Activity => options.ActivitySeconds,
+            GamePhase.Activity => CurrentRound?.Kind == ActivityKind.Draw ? options.DrawSeconds : options.ActivitySeconds,
             GamePhase.Gallery => options.GallerySeconds,
             GamePhase.Meeting => options.MeetingSeconds,
             GamePhase.Vote => options.VoteSeconds,
