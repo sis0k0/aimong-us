@@ -29,8 +29,6 @@ public static class Prompts
             ["we'll get to the root of your wallet", "open wide, we're bored", "it only hurts a lot"]),
         new("Describe your cooking skills as a film title.",
             ["the fast and the burnt", "toast story", "gone in 60 seconds (the smoke alarm)"]),
-        new("Text your mum as a pirate who just discovered emojis.",
-            ["ahoy mum 🏴‍☠️ the parrot ate me phone again 🦜", "arr 🦑 dinner at 7? bring rum", "mum i found treasure 💰 its a coupon"]),
         new("Invent a holiday nobody would want to celebrate.",
             ["national stand in a queue day", "unsubscribe from emails day", "take the bins out appreciation week"]),
         new("Write a one-star review of the moon.",
@@ -41,8 +39,6 @@ public static class Prompts
             ["professional good boy | chief stick officer", "head of security (postman division)", "open to treats"]),
         new("Finish the rhyme: \"I tried to bake a cake for you...\"",
             ["but now the kitchen's mostly goo", "the fire brigade came round at two", "it's mostly flour and half a shoe"]),
-        new("What's the dumbest way you've ever hurt yourself?",
-            ["walked straight into a glass door at the bank", "fell over putting my socks on", "paper cut from a pizza box"]),
         new("Give a pep talk to a nervous potato.",
             ["you're more than just chips mate", "be the jacket potato you want to see in the world", "whatever happens you're still a carb"]),
         new("What would your pet (or dream pet) complain about in a group chat?",
@@ -67,8 +63,7 @@ public static class Prompts
         "Draw an alien eating a burrito for the first time.",
         "Draw a ghost who's scared of people.",
         "Draw a chicken that just won the lottery.",
-        "Draw yourself with a completely useless superpower.",
-        "Draw a fridge's worst nightmare.",
+        "Draw yourself with a superpower.",
     ];
 
     // Weird-but-true trivia: fun to argue about, and an AI that's always right (or always wrong) stands out.
