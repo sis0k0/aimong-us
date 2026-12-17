@@ -502,23 +502,6 @@ public sealed class GameRoom(string code, GameOptions options)
         }
     }
 
-    /// <summary>Each human's own points for the last vote plus their total, to send privately at Reveal.</summary>
-    public IReadOnlyList<(string ConnectionId, MyScoreDto Score)> PrivateScores()
-    {
-        lock (_gate)
-        {
-            if (CurrentRound?.Result is not { } result) return [];
-            return _players
-                .Where(p => !p.IsAi)
-                .Select(p => (p.ConnectionId, new MyScoreDto(
-                    p.Score,
-                    result.Points.TryGetValue(p.Id, out var lines)
-                        ? lines.Select(l => new ScoreLineDto(l.Reason, l.Points)).ToList()
-                        : [])))
-                .ToList();
-        }
-    }
-
     // Callers must hold _gate.
     private bool HasActed(Player p) => Phase switch
     {

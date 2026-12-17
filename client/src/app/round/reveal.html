@@ -33,20 +33,6 @@
     </ul>
   </section>
 
-  @if (game.myScore(); as score) {
-    <section class="panel stage-4">
-      <h2 class="heading">Your points this round</h2>
-      <ul class="tally">
-        @for (line of score.thisRound; track line.reason) {
-          <li>{{ line.reason }} <strong>+{{ line.points }}</strong></li>
-        } @empty {
-          <li class="muted">No points this round.</li>
-        }
-      </ul>
-      <p class="hint">Total: <strong>{{ score.total }}</strong>. Everyone's scores are revealed at the end.</p>
-    </section>
-  }
-
   @if (bestEntries().length > 0) {
     <section class="panel stage-4">
       <h2 class="heading">Best entry</h2>

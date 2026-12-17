@@ -19,7 +19,7 @@ A web-based social deduction game: players complete creative activities, discuss
 - Text activity: everyone answers the same prompt (editable until time's up). The phase ends early once everyone has answered. The Gallery shows all answers by color in shuffled order.
 - Voting: one card per player showing their entry (drawing or answer), with Sus and Best buttons. Living players vote for who they think is the AI (or skip); everyone, including ghosts, can pick a best entry. Votes can be changed until time's up, and the phase ends early once everyone has voted.
 - Reveal: the most-voted player is ejected and becomes a ghost. A tie, or skips matching the top count, ejects nobody. Shows vote counts and the best entry.
-- Scoring: after each vote, each player privately sees their own points and running total. Everyone's scores stay hidden until Game Over, so nobody can work out who voted for the AI.
+- Scoring: all scores stay hidden until Game Over. Even private per-round points would give away who the AI is (e.g. "+100 voted for the AI").
 - Game over: when the AI is ejected or rounds run out. Real names, the traitor and a final leaderboard are revealed.
 - Traitor: with 4 or more humans, one of them is secretly on the AIs' side. They know who the AIs are, try to get real players voted out (+100 each time), and win if an AI survives. Ejecting them just says "not an AI".
 - Briefing: when the game starts, a pop-up scanner sweeps your visor, stamps on your role, then shows the AIs, the rounds and your goal one at a time. Round 1 starts once everyone presses "I'm ready".

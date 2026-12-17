@@ -104,17 +104,6 @@ export interface GameOver {
   players: UnmaskedPlayer[];
 }
 
-export interface ScoreLine {
-  reason: string;
-  points: number;
-}
-
-/** Sent privately to each player at Reveal. Scores stay hidden from others until Game Over. */
-export interface MyScore {
-  total: number;
-  thisRound: ScoreLine[];
-}
-
 export interface ChatMessage {
   playerId: string;
   /** Null for Lobby messages, which are anonymous. */

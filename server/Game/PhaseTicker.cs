@@ -25,11 +25,6 @@ public sealed class PhaseTicker(
                 {
                     if (!room.Tick(now)) continue;
                     await hub.Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
-                    if (room.Phase == GamePhase.Reveal)
-                    {
-                        foreach (var (connectionId, score) in room.PrivateScores())
-                            await hub.Clients.Client(connectionId).ScoreUpdated(score);
-                    }
                 }
                 catch (Exception ex)
                 {

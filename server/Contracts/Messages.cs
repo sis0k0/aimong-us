@@ -102,11 +102,6 @@ public record UnmaskedPlayerDto(string Id, string Color, string RealName, bool I
 /// <param name="AisCaught">How many AIs were ejected. The crew wins when this equals AiCount.</param>
 public record GameOverDto(int AisCaught, int AiCount, IReadOnlyList<UnmaskedPlayerDto> Players);
 
-public record ScoreLineDto(string Reason, int Points);
-
-/// <summary>Sent privately to each player at Reveal. Scores stay hidden from others until Game Over.</summary>
-public record MyScoreDto(int Total, IReadOnlyList<ScoreLineDto> ThisRound);
-
 /// <param name="Color">Null for Lobby messages, which are anonymous.</param>
 public record ChatMessageDto(string PlayerId, string? Color, string Text, DateTimeOffset SentAt);
 
@@ -124,8 +119,6 @@ public interface IGameClient
     Task ChatMessage(ChatMessageDto message);
     /// <summary>A player is typing in chat. Clients show an indicator for a few seconds after each event.</summary>
     Task PlayerTyping(string playerId);
-    /// <summary>Your own points for the round just voted on, sent only to you at Reveal.</summary>
-    Task ScoreUpdated(MyScoreDto score);
     /// <summary>Your secret role, sent only to you when the game starts.</summary>
     Task RoleAssigned(MyRoleDto role);
 }

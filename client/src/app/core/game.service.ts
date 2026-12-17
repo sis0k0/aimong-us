@@ -1,7 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { environment } from '../../environments/environment';
-import { ChatMessage, Drawing, JoinResult, MyRole, MyScore, RoomState } from './contracts';
+import { ChatMessage, Drawing, JoinResult, MyRole, RoomState } from './contracts';
 
 const HUB_URL = environment.hubUrl;
 /** How long a typing indicator stays up after the last typing event. */
@@ -16,7 +16,6 @@ export class GameService {
   readonly chat = signal<ChatMessage[]>([]);
   readonly error = signal<string | null>(null);
   /** Your own score, updated at each Reveal. Nobody else's score is known until Game Over. */
-  readonly myScore = signal<MyScore | null>(null);
   /** Your secret role for this game. Null until the game starts. */
   readonly myRole = signal<MyRole | null>(null);
 
@@ -64,7 +63,6 @@ export class GameService {
       this.chat.update((c) => [...c, message]);
       this.typingUntil.update(({ [message.playerId]: _, ...rest }) => rest);
     });
-    this.connection.on('ScoreUpdated', (score: MyScore) => this.myScore.set(score));
     this.connection.on('RoleAssigned', (role: MyRole) => this.myRole.set(role));
     this.connection.on('PlayerTyping', (playerId: string) =>
       this.typingUntil.update((t) => ({ ...t, [playerId]: Date.now() + TYPING_SHOWN_MS })),
@@ -73,7 +71,6 @@ export class GameService {
       this.room.set(null);
       this.playerId.set(null);
       this.chat.set([]);
-      this.myScore.set(null);
       this.myRole.set(null);
       this.error.set('Lost connection to the server. Join the room again.');
     });
@@ -137,7 +134,6 @@ export class GameService {
     const result = await this.call(async () => {
       await this.ensureConnected();
       this.chat.set([]);
-      this.myScore.set(null);
       this.myRole.set(null);
       return invoke();
     });
