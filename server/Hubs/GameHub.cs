@@ -23,7 +23,13 @@ public sealed class GameHub(RoomManager rooms, GameActions actions, TimeProvider
         var now = clock.GetUtcNow();
         Rules(() => room.Start(Context.ConnectionId, now));
         await Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
+        foreach (var (connectionId, role) in room.PrivateRoles())
+            await Clients.Client(connectionId).RoleAssigned(role);
     }
+
+    /// <summary>Done reading the Briefing. Round 1 starts once everyone is ready (or time runs out).</summary>
+    public Task Ready() =>
+        Rules(() => actions.Ready(CurrentRoom(), Context.ConnectionId));
 
     public Task SubmitEntry(string text) =>
         Rules(() => actions.SubmitEntry(CurrentRoom(), Context.ConnectionId, text));

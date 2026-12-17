@@ -1,7 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { environment } from '../../environments/environment';
-import { ChatMessage, Drawing, JoinResult, MyScore, RoomState } from './contracts';
+import { ChatMessage, Drawing, JoinResult, MyRole, MyScore, RoomState } from './contracts';
 
 const HUB_URL = environment.hubUrl;
 /** How long a typing indicator stays up after the last typing event. */
@@ -17,6 +17,8 @@ export class GameService {
   readonly error = signal<string | null>(null);
   /** Your own score, updated at each Reveal. Nobody else's score is known until Game Over. */
   readonly myScore = signal<MyScore | null>(null);
+  /** Your secret role for this game. Null until the game starts. */
+  readonly myRole = signal<MyRole | null>(null);
 
   /** Whole seconds left in the current phase, or null if the phase has no timer. */
   readonly secondsLeft = computed(() => {
@@ -63,6 +65,7 @@ export class GameService {
       this.typingUntil.update(({ [message.playerId]: _, ...rest }) => rest);
     });
     this.connection.on('ScoreUpdated', (score: MyScore) => this.myScore.set(score));
+    this.connection.on('RoleAssigned', (role: MyRole) => this.myRole.set(role));
     this.connection.on('PlayerTyping', (playerId: string) =>
       this.typingUntil.update((t) => ({ ...t, [playerId]: Date.now() + TYPING_SHOWN_MS })),
     );
@@ -71,6 +74,7 @@ export class GameService {
       this.playerId.set(null);
       this.chat.set([]);
       this.myScore.set(null);
+      this.myRole.set(null);
       this.error.set('Lost connection to the server. Join the room again.');
     });
     // Drives the countdown. Cheap enough to leave running for the app's lifetime.
@@ -107,6 +111,11 @@ export class GameService {
   }
 
   /** suspectId null means skip (and is required for ghosts). */
+  /** Done reading the Briefing. */
+  ready() {
+    return this.call(() => this.connection.invoke('Ready'));
+  }
+
   castVote(suspectId: string | null, bestEntryId: string | null) {
     return this.call(() => this.connection.invoke('CastVote', suspectId, bestEntryId));
   }
@@ -129,6 +138,7 @@ export class GameService {
       await this.ensureConnected();
       this.chat.set([]);
       this.myScore.set(null);
+      this.myRole.set(null);
       return invoke();
     });
     if (result) this.playerId.set(result.playerId);

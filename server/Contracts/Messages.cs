@@ -6,6 +6,8 @@ namespace AImongUs.Server.Contracts;
 public enum GamePhase
 {
     Lobby,
+    /// <summary>Between Lobby and round 1: each player learns their role, the rounds and the goal.</summary>
+    Briefing,
     Activity,
     Gallery,
     Meeting,
@@ -20,6 +22,14 @@ public enum ActivityKind
     Draw,
     Write,
     Quiz
+}
+
+/// <summary>A human's secret role. AIs aren't given one.</summary>
+public enum PlayerRole
+{
+    Crew,
+    /// <summary>A human on the AIs' side: knows who they are, scores when an honest human is ejected.</summary>
+    Traitor
 }
 
 /// <summary>
@@ -65,6 +75,7 @@ public record RoomStateDto(
     IReadOnlyList<PlayerDto> Players,
     int AiCount, // how many AIs this game has (public, like an impostor count); 0 in the Lobby
     int AisRemaining, // AIs not yet ejected
+    bool HasTraitor, // whether one human is secretly on the AIs' side (public, like AiCount); false in the Lobby
     ActivityKind? Kind, // current round's activity; null in the Lobby
     string? Prompt, // current round's prompt; null in the Lobby
     string? QuizAnswer, // Quiz rounds only, once the Gallery opens
@@ -84,8 +95,8 @@ public record RevealDto(
     int Skips,
     IReadOnlyList<VoteCountDto> BestEntryVotes);
 
-/// <summary>Real names and the AI's identity. Only ever sent once the game has ended.</summary>
-public record UnmaskedPlayerDto(string Id, string Color, string RealName, bool IsAi, int Score);
+/// <summary>Real names, the AIs' and the traitor's identity. Only ever sent once the game has ended.</summary>
+public record UnmaskedPlayerDto(string Id, string Color, string RealName, bool IsAi, bool IsTraitor, int Score);
 
 /// <param name="Players">Sorted by score, highest first.</param>
 /// <param name="AisCaught">How many AIs were ejected. The crew wins when this equals AiCount.</param>
@@ -99,6 +110,11 @@ public record MyScoreDto(int Total, IReadOnlyList<ScoreLineDto> ThisRound);
 /// <param name="Color">Null for Lobby messages, which are anonymous.</param>
 public record ChatMessageDto(string PlayerId, string? Color, string Text, DateTimeOffset SentAt);
 
+/// <summary>Sent privately to each human when the game starts (the Briefing).</summary>
+/// <param name="AiColors">The AIs' colors. Only filled in for the traitor; empty for the crew.</param>
+/// <param name="RoundPlan">The activity of each round, in order.</param>
+public record MyRoleDto(PlayerRole Role, IReadOnlyList<string> AiColors, IReadOnlyList<ActivityKind> RoundPlan);
+
 public record JoinResultDto(string RoomCode, string PlayerId);
 
 /// <summary>Server-to-client events. Method names here are the event names the client listens for.</summary>
@@ -110,4 +126,6 @@ public interface IGameClient
     Task PlayerTyping(string playerId);
     /// <summary>Your own points for the round just voted on, sent only to you at Reveal.</summary>
     Task ScoreUpdated(MyScoreDto score);
+    /// <summary>Your secret role, sent only to you when the game starts.</summary>
+    Task RoleAssigned(MyRoleDto role);
 }

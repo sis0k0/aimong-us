@@ -1,0 +1,71 @@
+.briefing {
+  position: relative;
+  overflow: hidden;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  transition: border-color 0.4s;
+}
+/* Faint CRT scan lines over the whole panel. */
+.briefing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 3px, color-mix(in srgb, var(--text) 5%, transparent) 3px 4px);
+}
+.briefing.traitor { border-color: var(--alarm); }
+
+.scan-label { margin: 0; color: var(--muted); font-size: 0.8rem; letter-spacing: 0.2em; text-transform: uppercase; }
+
+.scanner { display: flex; align-items: center; gap: 1.25rem; }
+.visor.huge {
+  position: relative;
+  overflow: hidden;
+  width: 4.5rem;
+  height: 5.4rem;
+  border-radius: 2.25rem 2.25rem 1.3rem 1.3rem;
+}
+.beam {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  height: 4px;
+  background: var(--accent);
+  box-shadow: 0 0 12px 4px var(--accent);
+  animation: sweep 0.9s ease-in-out infinite alternate;
+}
+@keyframes sweep { from { top: 0; } to { top: calc(100% - 4px); } }
+
+.meter { flex: 1; display: flex; align-items: center; gap: 0.75rem; }
+.meter-track { flex: 1; height: 0.6rem; border: 1px solid var(--panel-edge); border-radius: 999px; overflow: hidden; }
+.meter-track i { display: block; height: 100%; background: var(--accent); transition: width 80ms linear; }
+.percent { font-variant-numeric: tabular-nums; min-width: 3.5ch; text-align: right; }
+
+.terminal { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; font-size: 0.95rem; }
+.terminal li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5ch; animation: slide-in 0.2s ease-out; }
+.caret { color: var(--accent); }
+.label { color: var(--muted); }
+.dots { flex: 1; min-width: 1.5rem; border-bottom: 2px dotted var(--panel-edge); transform: translateY(-0.3em); }
+.value { font-weight: 700; display: inline-flex; align-items: center; gap: 0.4ch; flex-wrap: wrap; }
+.value.alarm { color: var(--alarm); }
+.value.accent { color: var(--accent); }
+.value.glitching { animation: glitch 2.4s steps(1) infinite; }
+.cursor { animation: blink 0.5s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Narrow screens: values drop onto their own line instead of squeezing the dot leaders. */
+@media (max-width: 30rem) {
+  .dots { display: none; }
+  .value { flex-basis: 100%; padding-left: 2ch; }
+}
+
+.tip { margin: 0; font-family: var(--body-font, inherit); animation: rise 0.4s ease-out; }
+.ready { justify-self: start; animation: pop 0.35s ease-out; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

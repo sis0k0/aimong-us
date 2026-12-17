@@ -11,6 +11,8 @@ public sealed class Player
     /// </summary>
     public string Color { get; set; } = "";
     public bool IsAi { get; init; }
+    /// <summary>A human secretly on the AIs' side. Never sent to other clients before Game Over.</summary>
+    public bool IsTraitor { get; set; }
     public bool IsHost { get; set; }
     public bool IsGhost { get; set; }
     public int Score { get; set; }

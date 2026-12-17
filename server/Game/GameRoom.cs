@@ -20,6 +20,8 @@ public sealed class GameRoom(string code, GameOptions options)
     private readonly List<Player> _players = [];
     private readonly List<Round> _rounds = [];
     private readonly List<ChatRecord> _chat = [];
+    /// <summary>Player ids who pressed Ready in the Briefing.</summary>
+    private readonly HashSet<string> _ready = [];
 
     public string Code { get; } = code;
     public GamePhase Phase { get; private set; } = GamePhase.Lobby;
@@ -115,12 +117,14 @@ public sealed class GameRoom(string code, GameOptions options)
             if (Phase != GamePhase.Lobby) throw new GameRuleException("The game has already started.");
             if (_players.Count < MinPlayers) throw new GameRuleException($"You need at least {MinPlayers} players to start.");
 
-            var aiCount = _players.Count >= options.SecondAiFromHumans ? 2 : 1;
+            var humans = _players.Count;
+            if (humans >= options.TraitorFromHumans) _players[Random.Shared.Next(humans)].IsTraitor = true;
+            var aiCount = humans >= options.SecondAiFromHumans ? 2 : 1;
             for (var i = 0; i < aiCount; i++) AddAiPlayer();
             // Deal colors to everyone at once, so nothing seen in the Lobby says who's human.
             var colors = Colors.OrderBy(_ => Random.Shared.Next()).ToArray();
             for (var i = 0; i < _players.Count; i++) _players[i].Color = colors[i];
-            StartRound(now);
+            EnterPhase(GamePhase.Briefing, now);
         }
     }
 
@@ -133,6 +137,7 @@ public sealed class GameRoom(string code, GameOptions options)
 
             switch (Phase)
             {
+                case GamePhase.Briefing: StartRound(now); break;
                 case GamePhase.Activity:
                     CommitDrawingDrafts(CurrentRound!);
                     CurrentRound!.GalleryOrder = CurrentRound.Entries.Values.OrderBy(_ => Random.Shared.Next()).ToList();
@@ -150,6 +155,36 @@ public sealed class GameRoom(string code, GameOptions options)
                 default: EnterPhase(GamePhase.GameOver, now); break;
             }
             return true;
+        }
+    }
+
+    /// <summary>The player has read their briefing. Ends the Briefing early once everyone is ready.</summary>
+    public void MarkReady(string connectionId, DateTimeOffset now)
+    {
+        lock (_gate)
+        {
+            var player = _players.FirstOrDefault(p => p.ConnectionId == connectionId)
+                ?? throw new GameRuleException("You're not in this room.");
+            if (Phase != GamePhase.Briefing) return; // a late click after the Briefing ended
+
+            _ready.Add(player.Id);
+            if (ActivePlayers.All(p => _ready.Contains(p.Id))) PhaseEndsAt = now;
+        }
+    }
+
+    /// <summary>Each human's secret role, to send privately when the Briefing starts.</summary>
+    public IReadOnlyList<(string ConnectionId, MyRoleDto Role)> PrivateRoles()
+    {
+        lock (_gate)
+        {
+            var aiColors = _players.Where(p => p.IsAi).Select(p => p.Color).ToList();
+            var plan = Enumerable.Range(0, options.MaxRounds).Select(i => RoundOrder[i % RoundOrder.Length]).ToList();
+            return _players
+                .Where(p => !p.IsAi)
+                .Select(p => (p.ConnectionId, p.IsTraitor
+                    ? new MyRoleDto(PlayerRole.Traitor, aiColors, plan)
+                    : new MyRoleDto(PlayerRole.Crew, [], plan)))
+                .ToList();
         }
     }
 
@@ -344,6 +379,7 @@ public sealed class GameRoom(string code, GameOptions options)
             .TakeLast(20)
             .ToList();
 
+        var traitor = _players.FirstOrDefault(p => p.IsTraitor);
         return new AiView(
             Phase,
             Round,
@@ -361,6 +397,10 @@ public sealed class GameRoom(string code, GameOptions options)
             round is not null && humans.All(h => round.Entries.ContainsKey(h.Id)),
             round is not null && round.Votes.ContainsKey(ai.Id),
             round is not null && humans.All(h => round.Votes.ContainsKey(h.Id)),
+            _ready.Contains(ai.Id),
+            humans.All(h => _ready.Contains(h.Id)),
+            traitor?.Id,
+            traitor?.Color,
             _players.Where(p => !p.IsAi && !p.IsGhost).Select(p => new AiViewPlayer(p.Id, p.Color)).ToList(),
             EntriesVisible && round is not null
                 ? round.GalleryOrder.Select(e => new AiViewEntry(e.Id, e.PlayerId, _players.FirstOrDefault(p => p.Id == e.PlayerId)?.Color ?? "someone", e.Drawing is null ? e.Text : "(a drawing)")).ToList()
@@ -402,6 +442,7 @@ public sealed class GameRoom(string code, GameOptions options)
         PhaseStartedAt = now;
         var seconds = phase switch
         {
+            GamePhase.Briefing => options.BriefingSeconds,
             GamePhase.Activity => options.ActivitySeconds,
             GamePhase.Gallery => options.GallerySeconds,
             GamePhase.Meeting => options.MeetingSeconds,
@@ -434,6 +475,7 @@ public sealed class GameRoom(string code, GameOptions options)
                     HasActed(p))).ToList(),
                 _players.Count(p => p.IsAi),
                 _players.Count(p => p.IsAi && !p.IsGhost),
+                _players.Any(p => p.IsTraitor),
                 CurrentRound?.Kind,
                 CurrentRound?.Prompt,
                 EntriesVisible ? CurrentRound!.Quiz?.DisplayAnswer : null,
@@ -454,7 +496,7 @@ public sealed class GameRoom(string code, GameOptions options)
                         _players.Count(p => p.IsAi),
                         _players
                             .OrderByDescending(p => p.Score)
-                            .Select(p => new UnmaskedPlayerDto(p.Id, p.Color, p.RealName, p.IsAi, p.Score))
+                            .Select(p => new UnmaskedPlayerDto(p.Id, p.Color, p.RealName, p.IsAi, p.IsTraitor, p.Score))
                             .ToList())
                     : null);
         }
@@ -480,6 +522,7 @@ public sealed class GameRoom(string code, GameOptions options)
     // Callers must hold _gate.
     private bool HasActed(Player p) => Phase switch
     {
+        GamePhase.Briefing => _ready.Contains(p.Id),
         GamePhase.Activity => CurrentRound!.Entries.ContainsKey(p.Id),
         GamePhase.Vote => CurrentRound!.Votes.ContainsKey(p.Id),
         _ => false,

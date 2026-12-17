@@ -5,6 +5,7 @@ import { SoundService } from '../core/sound.service';
 import { ThemePicker } from '../core/theme-picker';
 import { ThemeService } from '../core/theme.service';
 import { Activity } from '../round/activity';
+import { Briefing } from '../round/briefing';
 import { Gallery } from '../round/gallery';
 import { GameOver } from '../round/game-over';
 import { Reveal } from '../round/reveal';
@@ -12,7 +13,7 @@ import { Vote } from '../round/vote';
 
 @Component({
   selector: 'app-lobby',
-  imports: [Activity, Gallery, Vote, Reveal, GameOver, ThemePicker],
+  imports: [Briefing, Activity, Gallery, Vote, Reveal, GameOver, ThemePicker],
   templateUrl: './lobby.html',
   styleUrl: './lobby.css',
 })

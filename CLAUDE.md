@@ -11,7 +11,8 @@ AImong Us is a web-based multiplayer social deduction game built for a hackathon
 - Scoring: humans score for voting for the AI (bonus for first to name it in chat); everyone scores per best-entry vote; the AI scores per human who votes for someone else and per round survived; a wrongly ejected human gets a small bonus.
 - Activity types: draw, write (rhyme, caption), personal questions, group-aware prompts, hot seat.
 - One AI per game, or two when there are `Game:SecondAiFromHumans` (default 3) or more humans. The AI count is public (`RoomStateDto.AiCount`, `AisRemaining`). The crew wins when every AI is ejected; an ejected AI goes silent and stops counting toward "everyone has acted". At most `MaxPlayers - MaxAis` (8) humans.
-- Optional later: a human "traitor" who scores when the AI survives.
+- Traitor: with `Game:TraitorFromHumans` (default 4) or more humans, one random human is secretly on the AIs' side (`Player.IsTraitor`). Only they learn the AIs' colors; the AIs know who they are (`AiView.TraitorId`/`TraitorColor`), never vote for them and are told not to accuse them. Whether a traitor exists is public (`RoomStateDto.HasTraitor`); who it is stays secret until `GameOverDto` (`UnmaskedPlayerDto.IsTraitor`). Ejecting the traitor reads "not an AI", like any human. The traitor wins with the AIs and scores only +100 per honest human ejected (plus the shared best-entry and quiz points); their votes and chat don't earn crew points or count as "fooled" for the AIs.
+- Briefing: `GamePhase.Briefing` sits between Lobby and round 1 (`BriefingSeconds`, ends early once everyone calls `Ready()`; AIs press Ready after a human-like delay). At `StartGame` the hub sends each human a private `RoleAssigned(MyRoleDto)` with their role, the AI colors (traitor only) and the round plan. Client: `round/briefing` (scanner sweep, then the role, rounds and objective decode line by line; respects reduced motion).
 
 ## AI player
 

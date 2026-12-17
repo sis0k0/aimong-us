@@ -17,6 +17,10 @@ public sealed class AiBrain(GameRoom room, GameActions actions, AiWriter writer,
     private readonly Lock _gate = new();
     private (GamePhase Phase, int Round) _seen;
 
+    // Briefing
+    private DateTimeOffset _readyAt;
+    private bool _readying;
+
     // Activity
     /// <summary>The prepared submission (text or drawing), ready to send at the chosen moment.</summary>
     private Task<Func<Task>>? _entry;
@@ -46,6 +50,7 @@ public sealed class AiBrain(GameRoom room, GameActions actions, AiWriter writer,
 
             switch (view.Phase)
             {
+                case GamePhase.Briefing: StepBriefing(view, now); break;
                 case GamePhase.Activity: StepActivity(view, now); break;
                 case GamePhase.Meeting: StepMeeting(view, now); break;
                 case GamePhase.Vote: StepVote(view, now); break;
@@ -57,6 +62,11 @@ public sealed class AiBrain(GameRoom room, GameActions actions, AiWriter writer,
     {
         switch (view.Phase)
         {
+            case GamePhase.Briefing:
+                // "Read" the briefing like a human would; pressing Ready instantly would stand out.
+                _readyAt = PointInPhase(view, 0.3, 0.7);
+                _readying = false;
+                break;
             case GamePhase.Activity:
                 // Start writing straight away; submit later at a human-looking moment.
                 _entry = PrepareEntryAsync(view);
@@ -74,6 +84,17 @@ public sealed class AiBrain(GameRoom room, GameActions actions, AiWriter writer,
                 _voting = false;
                 break;
         }
+    }
+
+    private void StepBriefing(AiView view, DateTimeOffset now)
+    {
+        if (view.IsReady || _readying) return;
+        // Don't be the last one everybody is waiting for.
+        if (view.AllHumansReady && _readyAt > now.AddSeconds(4)) _readyAt = now.AddSeconds(Between(1.5, 4));
+        if (now < _readyAt) return;
+
+        _readying = true;
+        Run(() => actions.Ready(room, view.ConnectionId));
     }
 
     private void StepActivity(AiView view, DateTimeOffset now)
@@ -178,12 +199,16 @@ public sealed class AiBrain(GameRoom room, GameActions actions, AiWriter writer,
         Run(() => actions.CastVote(room, view.ConnectionId, suspect, best));
     }
 
-    /// <summary>Goes along with the crowd: the human others mentioned most in chat, or a random one.</summary>
+    /// <summary>
+    /// Goes along with the crowd: the human others mentioned most in chat, or a random one.
+    /// Never the traitor, who is on the AIs' side.
+    /// </summary>
     private static string? PickSuspect(AiView view)
     {
-        if (view.LivingHumans.Count == 0) return null;
+        var candidates = view.LivingHumans.Where(h => h.Id != view.TraitorId).ToList();
+        if (candidates.Count == 0) return null;
 
-        var scored = view.LivingHumans
+        var scored = candidates
             .Select(h => (h.Id, Score: view.RoundChat.Count(c => c.PlayerId != h.Id && Mentions(c.Text, h.Color))))
             .ToList();
         var top = scored.Max(s => s.Score);

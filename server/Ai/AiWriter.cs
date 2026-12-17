@@ -72,6 +72,7 @@ public sealed class AiWriter(ILlmClient llm)
         var prompt = $"""
             {StyleBlock(view)}
             Players are called by their colors. You are {view.Color}.
+            {(view.TraitorColor is { } ally ? $"Secret: {ally} is a human on your side. Never accuse {ally}, and don't defend them so obviously that it links you together." : "")}
             This round's prompt was: {view.Prompt}
             Everyone's answers:
             {entries}

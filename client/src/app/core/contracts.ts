@@ -14,7 +14,10 @@ export interface Drawing {
   strokes: Stroke[];
 }
 
-export type GamePhase = 'Lobby' | 'Activity' | 'Gallery' | 'Meeting' | 'Vote' | 'Reveal' | 'GameOver';
+export type GamePhase = 'Lobby' | 'Briefing' | 'Activity' | 'Gallery' | 'Meeting' | 'Vote' | 'Reveal' | 'GameOver';
+
+/** A human's secret role. The traitor is on the AIs' side. */
+export type PlayerRole = 'Crew' | 'Traitor';
 
 export interface Player {
   id: string;
@@ -51,6 +54,8 @@ export interface RoomState {
   aiCount: number;
   /** AIs not yet ejected. */
   aisRemaining: number;
+  /** Whether one human is secretly on the AIs' side. Public, like aiCount; false in the Lobby. */
+  hasTraitor: boolean;
   /** Current round's activity; null in the Lobby. */
   kind: ActivityKind | null;
   /** Current round's prompt; null in the Lobby. */
@@ -87,6 +92,7 @@ export interface UnmaskedPlayer {
   color: string;
   realName: string;
   isAi: boolean;
+  isTraitor: boolean;
   score: number;
 }
 
@@ -115,6 +121,15 @@ export interface ChatMessage {
   color: string | null;
   text: string;
   sentAt: string;
+}
+
+/** Sent privately to each human when the game starts (the Briefing). */
+export interface MyRole {
+  role: PlayerRole;
+  /** The AIs' colors. Only filled in for the traitor; empty for the crew. */
+  aiColors: string[];
+  /** The activity of each round, in order. */
+  roundPlan: ActivityKind[];
 }
 
 export interface JoinResult {

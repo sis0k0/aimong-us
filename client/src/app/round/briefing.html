@@ -1,0 +1,51 @@
+<section class="panel briefing" [class.traitor]="isTraitor() && !scanning()" aria-labelledby="briefing-title">
+  <p class="scan-label" id="briefing-title">
+    <span aria-hidden="true">░░</span>
+    {{ scanning() ? 'Scanning crewmate' : 'Scan complete' }}
+    <span aria-hidden="true">░░</span>
+  </p>
+
+  <div class="scanner" aria-hidden="true">
+    @if (me()?.color; as color) {
+      <span class="visor huge" [style.background]="colors[color]">
+        @if (scanning()) {
+          <i class="beam"></i>
+        }
+      </span>
+    }
+    <div class="meter">
+      <div class="meter-track"><i [style.width.%]="percent()"></i></div>
+      <span class="percent">{{ percent() }}%</span>
+    </div>
+  </div>
+
+  <ol class="terminal" aria-hidden="true">
+    @for (line of shown(); track line.label) {
+      <li>
+        <span class="caret">&gt;</span>
+        <span class="label">{{ line.label }}</span>
+        <span class="dots"></span>
+        <span class="value" [class]="line.tone ?? ''" [class.glitching]="line.glitch && line.done">
+          {{ line.text }}
+          @if (line.done) {
+            @for (c of line.visors ?? []; track c) {
+              <span class="visor" [style.background]="colors[c]"></span>
+            }
+          } @else {
+            <span class="cursor">_</span>
+          }
+        </span>
+      </li>
+    }
+  </ol>
+  <p class="sr-only" aria-live="polite">{{ summary() }}</p>
+
+  @if (done()) {
+    <p class="tip">{{ tip() }}</p>
+    @if (ready()) {
+      <p class="hint">Ready. Waiting for {{ waitingOn() }} more…</p>
+    } @else {
+      <button type="button" class="emergency ready" (click)="game.ready()">I'm ready</button>
+    }
+  }
+</section>

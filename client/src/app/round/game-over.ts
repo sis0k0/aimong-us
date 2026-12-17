@@ -12,6 +12,7 @@ export class GameOver {
   protected readonly colors = CREW_COLORS;
 
   protected readonly result = computed(() => this.game.room()?.gameOver ?? null);
+  protected readonly traitor = computed(() => this.result()?.players.find((p) => p.isTraitor) ?? null);
 
   /** Made once, so later room updates don't reshuffle pieces mid-fall. */
   protected readonly confetti = makeConfetti(80);

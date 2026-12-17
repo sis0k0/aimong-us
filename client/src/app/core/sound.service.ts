@@ -12,7 +12,10 @@ export type SoundName =
   | 'ejected'
   | 'nobodyEjected'
   | 'aiCaught'
-  | 'aiSurvived';
+  | 'aiSurvived'
+  | 'scan'
+  | 'decode'
+  | 'traitor';
 
 const MUTE_KEY = 'aimong-us:muted';
 
@@ -86,6 +89,19 @@ export class SoundService {
         break;
       case 'aiCaught':
         [523, 659, 784, 1047].forEach((f, i) => this.tone(f, t + i * 0.12, i === 3 ? 0.5 : 0.14, 'triangle', 0.28));
+        break;
+      case 'scan':
+        // A rising sweep with a faint shimmer on top.
+        this.tone(180, t, 1.8, 'sawtooth', 0.05, 900);
+        this.tone(1400, t + 0.2, 1.4, 'sine', 0.04, 2200);
+        break;
+      case 'decode':
+        this.tone(1300 + Math.random() * 500, t, 0.035, 'square', 0.05);
+        break;
+      case 'traitor':
+        // Low, uneasy and slightly detuned.
+        this.tone(110, t, 1.1, 'sawtooth', 0.1, 82);
+        this.tone(116, t, 1.1, 'sawtooth', 0.08, 87);
         break;
       case 'aiSurvived':
         [392, 370, 349, 294].forEach((f, i) => this.tone(f, t + i * 0.3, i === 3 ? 0.7 : 0.28, 'triangle', 0.25, i === 3 ? 260 : undefined));

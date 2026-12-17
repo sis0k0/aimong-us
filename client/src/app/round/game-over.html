@@ -25,6 +25,12 @@
         {{ r.aiCount === 1 ? 'The AI survived.' : 'The AIs survived.' }}
       }
     </p>
+    @if (traitor(); as t) {
+      <p class="verdict-sub">
+        The traitor was <span class="visor" [style.background]="colors[t.color]"></span> <strong>{{ t.color }}</strong>
+        ({{ t.realName }}){{ r.aisCaught === r.aiCount ? ', and they lost with the AIs.' : ', and they won with the AIs.' }}
+      </p>
+    }
 
     <h2 class="heading">Final scores</h2>
     <ol class="unmasked">
@@ -36,6 +42,9 @@
           <strong>{{ p.realName }}</strong>
           @if (p.isAi) {
             <span class="tag ai">AI</span>
+          }
+          @if (p.isTraitor) {
+            <span class="tag ai">traitor</span>
           }
           @if (p.id === game.playerId()) {
             <span class="tag">you</span>

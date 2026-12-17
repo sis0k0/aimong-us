@@ -8,6 +8,10 @@ public sealed class GameOptions
     public int MaxRounds { get; set; } = 3;
     /// <summary>With this many humans or more, the game gets a second AI.</summary>
     public int SecondAiFromHumans { get; set; } = 3;
+    /// <summary>With this many humans or more, one of them is secretly a traitor on the AIs' side.</summary>
+    public int TraitorFromHumans { get; set; } = 4;
+    /// <summary>Upper limit for the Briefing; it ends early once everyone presses Ready.</summary>
+    public int BriefingSeconds { get; set; } = 25;
     public int ActivitySeconds { get; set; } = 60;
     public int GallerySeconds { get; set; } = 15;
     public int MeetingSeconds { get; set; } = 40;

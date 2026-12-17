@@ -66,6 +66,13 @@ public sealed class GameActions(IHubContext<GameHub, IGameClient> hub, TimeProvi
         }).ToList());
     }
 
+    public async Task Ready(GameRoom room, string connectionId)
+    {
+        var now = clock.GetUtcNow();
+        room.MarkReady(connectionId, now);
+        await hub.Clients.Group(room.Code).RoomUpdated(room.ToDto(now));
+    }
+
     public async Task CastVote(GameRoom room, string connectionId, string? suspectId, string? bestEntryId)
     {
         var now = clock.GetUtcNow();

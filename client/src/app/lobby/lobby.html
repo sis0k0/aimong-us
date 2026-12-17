@@ -59,8 +59,17 @@
       @if (me(); as me) {
         <p class="you">
           @if (me.color; as color) {
-            You're <span class="visor" [style.background]="colors[color]"></span>
-            <strong>{{ color }}</strong>. Nobody else can see your real name.
+            @if (game.myRole()?.role === 'Traitor' && room.phase !== 'GameOver') {
+              You're <span class="visor" [style.background]="colors[color]"></span>
+              <strong>{{ color }}</strong>, the <strong class="traitor-tag">traitor</strong>. Protect
+              @for (ai of game.myRole()!.aiColors; track ai) {
+                <span class="visor" [style.background]="colors[ai]"></span> <strong>{{ ai }}</strong>
+              }
+              and frame the humans.
+            } @else {
+              You're <span class="visor" [style.background]="colors[color]"></span>
+              <strong>{{ color }}</strong>. Nobody else can see your real name.
+            }
           } @else {
             Everyone, AI included, gets a random color when the game starts. Nobody else can see your real name.
           }
@@ -69,7 +78,7 @@
 
       @if (room.aiCount > 0 && room.phase !== 'GameOver') {
         <p class="ais">
-          {{ room.aiCount === 1 ? '1 AI' : room.aiCount + ' AIs' }} among us
+          {{ room.aiCount === 1 ? '1 AI' : room.aiCount + ' AIs' }}{{ room.hasTraitor ? ' and 1 traitor' : '' }} among us
           @if (room.aiCount > 1) {
             · {{ room.aisRemaining }} still hiding
           }
@@ -91,7 +100,7 @@
               <span class="tag">ghost</span>
             }
             @if (p.hasSubmitted) {
-              <span class="done" [attr.aria-label]="room.phase === 'Vote' ? 'voted' : 'answered'"
+              <span class="done" [attr.aria-label]="room.phase === 'Vote' ? 'voted' : room.phase === 'Briefing' ? 'ready' : 'answered'"
                 >✓</span
               >
             }
@@ -107,6 +116,9 @@
     </section>
 
     @switch (room.phase) {
+      @case ('Briefing') {
+        <app-briefing />
+      }
       @case ('Activity') {
         <app-activity />
       }

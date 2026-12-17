@@ -22,6 +22,11 @@ public sealed record AiView(
     bool AllHumansSubmitted,
     bool HasVoted,
     bool AllHumansVoted,
+    bool IsReady,
+    bool AllHumansReady,
+    /// <summary>The human secretly on the AIs' side, if any. AIs know who it is.</summary>
+    string? TraitorId,
+    string? TraitorColor,
     IReadOnlyList<AiViewPlayer> LivingHumans,
     IReadOnlyList<AiViewEntry> Entries,
     /// <summary>Recent things humans wrote (entries and chat), for style mimicry.</summary>
