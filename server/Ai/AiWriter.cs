@@ -7,21 +7,22 @@ public sealed class AiWriter(ILlmClient llm)
 {
     private static readonly string[] ChatFallbacks =
     [
-        "hmm", "idk", "wasnt me lol", "who's sus tho", "ok but why me", "i'm just here for the vibes",
-        "honestly no idea", "that answer was kinda weird ngl", "lets not rush this", "skip?",
+        "hmm", "not sure", "wasnt me", "so who do we think it is", "ok but why me", "i'm just here to draw",
+        "honestly no idea", "that answer was a bit weird", "lets not rush this", "skip?",
     ];
 
     /// <summary>Fallback lines that frame someone. {0} is the scapegoat's color.</summary>
     private static readonly string[] FramingFallbacks =
     [
-        "{0} that answer was way too polished", "ngl {0} is giving bot", "why is {0} so quiet",
-        "{0} sus tbh", "{0}'s answer sounds like a chatgpt reply", "i'm voting {0}",
+        "{0} that answer was way too polished", "honestly {0} seems like the bot", "why is {0} so quiet",
+        "{0} seems suspicious to me", "{0}'s answer sounds like a chatgpt reply", "i'm voting {0}",
     ];
 
     private const string System = """
         You are playing a party game with friends. One player is secretly an AI and the others are trying to spot it.
         That AI is you, and you must pass as an ordinary human player. Never admit or hint that you are an AI.
-        Write exactly like the other players: same length, casing, punctuation, slang and energy. Usually short.
+        Write exactly like the other players: same length, casing, punctuation and energy. Usually short.
+        Never use slang or internet abbreviations (no "ngl", "bro", "tbh", "fr", "lol", "idk", "lowkey", "bestie" and the like), even if other players do. Plain casual words only.
         Reply with only the text you would type. No quotes, no name prefix, no explanation.
         """;
 
@@ -98,7 +99,7 @@ public sealed class AiWriter(ILlmClient llm)
     public static string FallbackEntry(AiView view)
     {
         var answers = Prompts.Write.FirstOrDefault(p => p.Text == view.Prompt)?.Fallbacks;
-        return answers is { Length: > 0 } ? answers[Random.Shared.Next(answers.Length)] : "idk honestly";
+        return answers is { Length: > 0 } ? answers[Random.Shared.Next(answers.Length)] : "honestly not sure";
     }
 
     /// <summary>Cleans the model's output and nudges it toward the humans' style. Returns null if nothing usable is left.</summary>

@@ -18,7 +18,7 @@ AImong Us is a web-based multiplayer social deduction game built for a hackathon
 
 - Runs on the server as a background service and acts through the same game methods as a human, so clients can't tell it apart.
 - Never submits instantly: random human-like delays and a typing indicator.
-- Mimics the humans' style from their earlier entries and messages (lowercase, slang, typos, short).
+- Mimics the humans' style from their earlier entries and messages (lowercase, typos, short; never slang like "ngl" or "bro").
 - Replies to about 1 in 3 chat messages, mostly when mentioned or accused.
 - Drawings: ask the LLM for simple stroke paths as JSON, add jitter, render like hand drawing.
 - LLM calls only happen on the server. Never send API keys to the client. Keep keys in user secrets or environment variables.
