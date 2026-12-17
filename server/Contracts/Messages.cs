@@ -20,8 +20,7 @@ public enum GamePhase
 public enum ActivityKind
 {
     Draw,
-    Write,
-    Quiz
+    Write
 }
 
 /// <summary>A human's secret role. AIs aren't given one.</summary>
@@ -63,8 +62,7 @@ public record PlayerDto(string Id, string? Color, bool IsHost, bool IsGhost, boo
 /// <summary>An answer shown in the Gallery. Identified by color through PlayerId.</summary>
 /// <param name="Text">The answer; empty for drawings.</param>
 /// <param name="Drawing">Draw rounds only.</param>
-/// <param name="IsCorrect">Quiz rounds only: whether the answer was right. Null otherwise.</param>
-public record EntryDto(string Id, string PlayerId, string Text, DrawingDto? Drawing, bool? IsCorrect);
+public record EntryDto(string Id, string PlayerId, string Text, DrawingDto? Drawing);
 
 public record RoomStateDto(
     string Code,
@@ -78,7 +76,6 @@ public record RoomStateDto(
     bool HasTraitor, // whether one human is secretly on the AIs' side (public, like AiCount); false in the Lobby
     ActivityKind? Kind, // current round's activity; null in the Lobby
     string? Prompt, // current round's prompt; null in the Lobby
-    string? QuizAnswer, // Quiz rounds only, once the Gallery opens
     IReadOnlyList<EntryDto> Entries, // empty until the Gallery opens
     RevealDto? Reveal, // the last vote's outcome; set in Reveal and GameOver
     GameOverDto? GameOver); // set only in GameOver

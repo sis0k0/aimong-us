@@ -188,13 +188,9 @@ public sealed class GameRoom(string code, GameOptions options)
         }
     }
 
-    /// <summary>Saves or replaces the player's text answer (Write and Quiz rounds).</summary>
+    /// <summary>Saves or replaces the player's text answer (Write rounds).</summary>
     public void SubmitEntry(string connectionId, string text, DateTimeOffset now) =>
-        Upsert(connectionId, now, wantDrawing: false, (round, entry) =>
-        {
-            entry.Text = text;
-            entry.IsCorrect = round.Quiz is { } quiz ? Quiz.IsCorrect(quiz, text) : null;
-        });
+        Upsert(connectionId, now, wantDrawing: false, (_, entry) => entry.Text = text);
 
     /// <summary>Saves or replaces the player's drawing (Draw rounds). The drawing must already be validated.</summary>
     public void SubmitDrawing(string connectionId, DrawingDto drawing, DateTimeOffset now) =>
@@ -392,7 +388,6 @@ public sealed class GameRoom(string code, GameOptions options)
             _players.Count(p => p.IsAi && !p.IsGhost),
             round?.Kind,
             round?.Prompt,
-            round?.Quiz,
             round is not null && round.Entries.ContainsKey(ai.Id),
             round is not null && humans.All(h => round.Entries.ContainsKey(h.Id)),
             round is not null && round.Votes.ContainsKey(ai.Id),
@@ -416,17 +411,14 @@ public sealed class GameRoom(string code, GameOptions options)
         Round++;
         var kind = RoundOrder[(Round - 1) % RoundOrder.Length];
         var used = _rounds.Select(r => r.Prompt).ToHashSet();
-        _rounds.Add(kind switch
-        {
-            ActivityKind.Quiz when PickUnused(Prompts.Quiz, q => q.Text, used) is var q => new Round(Round, kind, q.Text, q),
-            ActivityKind.Draw => new Round(Round, kind, PickUnused(Prompts.Draw, p => p, used)),
-            _ => new Round(Round, kind, PickUnused(Prompts.Write, p => p.Text, used).Text),
-        });
+        _rounds.Add(kind == ActivityKind.Draw
+            ? new Round(Round, kind, PickUnused(Prompts.Draw, p => p, used))
+            : new Round(Round, kind, PickUnused(Prompts.Write, p => p.Text, used).Text));
         EnterPhase(GamePhase.Activity, now);
     }
 
     /// <summary>Activity types cycle in this order, starting from round 1.</summary>
-    private static readonly ActivityKind[] RoundOrder = [ActivityKind.Draw, ActivityKind.Write, ActivityKind.Quiz];
+    private static readonly ActivityKind[] RoundOrder = [ActivityKind.Draw, ActivityKind.Write];
 
     private static T PickUnused<T>(T[] pool, Func<T, string> text, HashSet<string> used)
     {
@@ -478,9 +470,8 @@ public sealed class GameRoom(string code, GameOptions options)
                 _players.Any(p => p.IsTraitor),
                 CurrentRound?.Kind,
                 CurrentRound?.Prompt,
-                EntriesVisible ? CurrentRound!.Quiz?.DisplayAnswer : null,
                 EntriesVisible
-                    ? CurrentRound!.GalleryOrder.Select(e => new EntryDto(e.Id, e.PlayerId, e.Text, e.Drawing, e.IsCorrect)).ToList()
+                    ? CurrentRound!.GalleryOrder.Select(e => new EntryDto(e.Id, e.PlayerId, e.Text, e.Drawing)).ToList()
                     : [],
                 Phase is GamePhase.Reveal or GamePhase.GameOver && CurrentRound?.Result is { } result
                     ? new RevealDto(

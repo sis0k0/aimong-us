@@ -3,14 +3,6 @@ namespace AImongUs.Server.Game;
 /// <param name="Fallbacks">Answers the AI uses when the LLM is unavailable.</param>
 public sealed record WritePrompt(string Text, string[] Fallbacks);
 
-/// <param name="Answers">Accepted answers, already in the form <see cref="Quiz.Normalize"/> produces.</param>
-/// <param name="WrongGuesses">Plausible wrong answers for the AI when the LLM is unavailable.</param>
-public sealed record QuizQuestion(string Text, string[] Answers, string[] WrongGuesses)
-{
-    /// <summary>The answer shown to players once the Gallery opens.</summary>
-    public string DisplayAnswer => Answers[0];
-}
-
 /// <summary>Hard-coded prompts until prompts move to MongoDB.</summary>
 public static class Prompts
 {
@@ -66,24 +58,4 @@ public static class Prompts
         "Draw yourself with a superpower.",
     ];
 
-    // Weird-but-true trivia: fun to argue about, and an AI that's always right (or always wrong) stands out.
-    public static readonly QuizQuestion[] Quiz =
-    [
-        new("What colour is a polar bear's skin?", ["black"], ["white", "pink", "grey"]),
-        new("How many hearts does an octopus have?", ["3", "three"], ["1", "2", "8"]),
-        new("Which animal does cube-shaped poo?", ["wombat", "wombats"], ["koala", "kangaroo", "rabbit"]),
-        new("What is a group of flamingos called?", ["flamboyance"], ["flock", "party", "pinkness"]),
-        new("Which planet has a day that's longer than its year?", ["venus"], ["mercury", "mars", "neptune"]),
-        new("What is the national animal of Scotland?", ["unicorn", "unicorns"], ["lion", "stag", "highland cow"]),
-        new("Botanically speaking, a banana is a what?", ["berry", "berries"], ["vegetable", "herb", "nut"]),
-        new("What do you call a baby kangaroo?", ["joey"], ["kit", "cub", "pup"]),
-        new("Which bird can fly backwards?", ["hummingbird", "hummingbirds"], ["kingfisher", "swift", "owl"]),
-        new("What colour is a plane's 'black box' really?", ["orange"], ["black", "red", "yellow"]),
-        new("Which country has the most pyramids?", ["sudan"], ["egypt", "mexico", "peru"]),
-        new("Which food has been found still edible in ancient Egyptian tombs?", ["honey"], ["bread", "cheese", "dates"]),
-        new("What's the dot on top of a lowercase 'i' called?", ["tittle"], ["jot", "dot", "speck"]),
-        new("How many bones does an adult human have?", ["206"], ["208", "200", "212"]),
-        new("What colour is a giraffe's tongue?", ["purple", "blue", "black"], ["pink", "red", "green"]),
-        new("Which fruit floats in water because it's about a quarter air?", ["apple", "apples"], ["banana", "grape", "mango"]),
-    ];
 }

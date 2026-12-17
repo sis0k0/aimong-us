@@ -11,6 +11,13 @@ public sealed class AiWriter(ILlmClient llm)
         "honestly no idea", "that answer was kinda weird ngl", "lets not rush this", "skip?",
     ];
 
+    /// <summary>Fallback lines that frame someone. {0} is the scapegoat's color.</summary>
+    private static readonly string[] FramingFallbacks =
+    [
+        "{0} that answer was way too polished", "ngl {0} is giving bot", "why is {0} so quiet",
+        "{0} sus tbh", "{0}'s answer sounds like a chatgpt reply", "i'm voting {0}",
+    ];
+
     private const string System = """
         You are playing a party game with friends. One player is secretly an AI and the others are trying to spot it.
         That AI is you, and you must pass as an ordinary human player. Never admit or hint that you are an AI.
@@ -18,35 +25,7 @@ public sealed class AiWriter(ILlmClient llm)
         Reply with only the text you would type. No quotes, no name prefix, no explanation.
         """;
 
-    /// <summary>How often the AI answers quiz questions correctly. Below 1 so it isn't suspiciously perfect.</summary>
-    private const double QuizCorrectChance = 0.55;
-
-    public Task<string> WriteEntryAsync(AiView view, CancellationToken ct) =>
-        view.Quiz is { } quiz ? WriteQuizAnswerAsync(view, quiz, ct) : WriteAnswerAsync(view, ct);
-
-    private async Task<string> WriteQuizAnswerAsync(AiView view, QuizQuestion quiz, CancellationToken ct)
-    {
-        var correct = Random.Shared.NextDouble() < QuizCorrectChance;
-        var task = correct
-            ? $"Answer correctly: the answer is \"{quiz.DisplayAnswer}\". Type it the way a player would, e.g. just the answer, maybe with \"i think\" or a typo-free shorthand."
-            : $"Get it wrong on purpose, like an ordinary person who isn't sure: give a plausible but incorrect guess (not \"{quiz.DisplayAnswer}\"), or occasionally say you don't know.";
-
-        var prompt = $"""
-            {StyleBlock(view)}
-            Trivia question everyone is answering:
-            {quiz.Text}
-
-            {task} Keep it to a few words.
-            """;
-
-        var text = await llm.CompleteAsync(System, prompt, ct);
-        return Humanize(text, view, 60) ?? QuizFallback(quiz, correct);
-    }
-
-    private static string QuizFallback(QuizQuestion quiz, bool correct) =>
-        correct
-            ? quiz.Answers[Random.Shared.Next(quiz.Answers.Length)]
-            : Random.Shared.NextDouble() < 0.15 ? "no idea" : quiz.WrongGuesses[Random.Shared.Next(quiz.WrongGuesses.Length)];
+    public Task<string> WriteEntryAsync(AiView view, CancellationToken ct) => WriteAnswerAsync(view, ct);
 
     private async Task<string> WriteAnswerAsync(AiView view, CancellationToken ct)
     {
@@ -69,6 +48,7 @@ public sealed class AiWriter(ILlmClient llm)
             ? "(nobody has said anything yet)"
             : string.Join("\n", view.RoundChat.TakeLast(15).Select(c => $"{c.Color}: {c.Text}"));
 
+        var scapegoat = PickScapegoat(view);
         var prompt = $"""
             {StyleBlock(view)}
             Players are called by their colors. You are {view.Color}.
@@ -80,12 +60,31 @@ public sealed class AiWriter(ILlmClient llm)
             The meeting chat so far:
             {chat}
 
+            Your strategy: frame the humans. Get them suspecting each other so nobody looks at you.
+            {(scapegoat is null ? "" : $"This round, pin it on {scapegoat}. Point at something specific in their answer or messages that sounds robotic, too polished, too generic or just off, and agree with anyone else who suspects them. Stay casual, like a hunch, not a lawyer.")}
+
             Write your next chat message: one short line.
-            {(wasMentioned ? $"Someone mentioned {view.Color} (you). Respond to them naturally; if you're accused, deflect casually without overdoing it." : "Join the conversation naturally: react to an answer or someone's message, or gently cast suspicion on someone else.")}
+            {(wasMentioned
+                ? $"Someone mentioned {view.Color} (you). If you're accused, brush it off and turn it around: redirect suspicion onto {scapegoat ?? "someone else"} with a reason. Otherwise reply naturally."
+                : $"Push suspicion onto {scapegoat ?? "another player"}, or back up someone who's already accusing them. Sound like a player trying to catch the AI, not like you're defending yourself.")}
             """;
 
         var text = await llm.CompleteAsync(System, prompt, ct);
-        return Humanize(text, view, 120) ?? ChatFallbacks[Random.Shared.Next(ChatFallbacks.Length)];
+        return Humanize(text, view, 120) ?? (scapegoat is not null && Random.Shared.NextDouble() < 0.6
+            ? string.Format(FramingFallbacks[Random.Shared.Next(FramingFallbacks.Length)], scapegoat.ToLowerInvariant())
+            : ChatFallbacks[Random.Shared.Next(ChatFallbacks.Length)]);
+    }
+
+    /// <summary>
+    /// The human this AI tries to frame this round. Stable within a round so its accusations stay consistent,
+    /// and different per AI so two AIs don't gang up on the same player too obviously. Never the traitor.
+    /// </summary>
+    private static string? PickScapegoat(AiView view)
+    {
+        var targets = view.LivingHumans.Where(h => h.Id != view.TraitorId).OrderBy(h => h.Id).ToList();
+        if (targets.Count == 0) return null;
+        var seed = $"{view.PlayerId}:{view.Round}".Aggregate(17, (h, c) => unchecked(h * 31 + c));
+        return targets[(seed & int.MaxValue) % targets.Count].Color;
     }
 
     private static string StyleBlock(AiView view) => view.HumanSamples.Count == 0
@@ -98,7 +97,6 @@ public sealed class AiWriter(ILlmClient llm)
 
     public static string FallbackEntry(AiView view)
     {
-        if (view.Quiz is { } quiz) return QuizFallback(quiz, Random.Shared.NextDouble() < QuizCorrectChance);
         var answers = Prompts.Write.FirstOrDefault(p => p.Text == view.Prompt)?.Fallbacks;
         return answers is { Length: > 0 } ? answers[Random.Shared.Next(answers.Length)] : "idk honestly";
     }

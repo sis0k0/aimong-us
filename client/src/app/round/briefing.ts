@@ -23,7 +23,7 @@ const SCAN_QUIPS = [
   'Measuring typo levels…',
 ];
 
-const ROUND_ICONS: Record<ActivityKind, string> = { Draw: '🎨', Write: '✍️', Quiz: '🧠' };
+const ROUND_ICONS: Record<ActivityKind, string> = { Draw: '🎨', Write: '✍️' };
 
 /** One short thing to take in. Steps appear one at a time. */
 interface Step {

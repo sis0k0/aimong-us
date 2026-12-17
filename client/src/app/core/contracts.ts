@@ -1,7 +1,7 @@
 // Keep in sync with server/Contracts/Messages.cs.
 
 /** What players do in a round's Activity phase. */
-export type ActivityKind = 'Draw' | 'Write' | 'Quiz';
+export type ActivityKind = 'Draw' | 'Write';
 
 /** One pen stroke. Points are flattened [x0, y0, x1, y1, ...] on a 1000 x 750 canvas, origin top-left. */
 export interface Stroke {
@@ -38,8 +38,6 @@ export interface Entry {
   text: string;
   /** Draw rounds only. */
   drawing: Drawing | null;
-  /** Quiz rounds only: whether the answer was right. Null otherwise. */
-  isCorrect: boolean | null;
 }
 
 export interface RoomState {
@@ -60,8 +58,6 @@ export interface RoomState {
   kind: ActivityKind | null;
   /** Current round's prompt; null in the Lobby. */
   prompt: string | null;
-  /** Quiz rounds only, once the Gallery opens. */
-  quizAnswer: string | null;
   /** Empty until the Gallery opens. */
   entries: Entry[];
   /** The last vote's outcome; set in Reveal and GameOver. */

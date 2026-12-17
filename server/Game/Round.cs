@@ -3,13 +3,11 @@ using AImongUs.Server.Contracts;
 namespace AImongUs.Server.Game;
 
 /// <summary>One round's prompt and entries. Kept for the whole game so the AI can study earlier answers.</summary>
-public sealed class Round(int number, ActivityKind kind, string prompt, QuizQuestion? quiz = null)
+public sealed class Round(int number, ActivityKind kind, string prompt)
 {
     public int Number { get; } = number;
     public ActivityKind Kind { get; } = kind;
     public string Prompt { get; } = prompt;
-    /// <summary>Set for Quiz rounds.</summary>
-    public QuizQuestion? Quiz { get; } = quiz;
 
     /// <summary>Entries keyed by player id. Order is shuffled when the Gallery opens.</summary>
     public Dictionary<string, Entry> Entries { get; } = [];
@@ -48,6 +46,4 @@ public sealed class Entry
     public required string Text { get; set; }
     /// <summary>Draw rounds only.</summary>
     public DrawingDto? Drawing { get; set; }
-    /// <summary>Quiz rounds only: whether the answer was right.</summary>
-    public bool? IsCorrect { get; set; }
 }

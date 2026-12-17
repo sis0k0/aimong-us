@@ -11,7 +11,6 @@ public static class Scoring
     public const int AiPerHumanFooled = 25;
     public const int AiSurvivedRound = 50;
     public const int WronglyEjected = 30;
-    public const int QuizCorrect = 25;
     public const int TraitorPerHumanEjected = 100;
 
     /// <summary>Works out who earns what for one round. Call after ejection has been decided.</summary>
@@ -56,12 +55,6 @@ public static class Scoring
             if (author is null || !points.TryGetValue(author, out var authorPoints)) continue;
             var n = group.Count();
             authorPoints.Add(new ScoreLine($"{n} best-entry {(n == 1 ? "vote" : "votes")}", n * PerBestEntryVote));
-        }
-
-        foreach (var entry in round.Entries.Values.Where(e => e.IsCorrect == true))
-        {
-            if (points.TryGetValue(entry.PlayerId, out var quizPoints))
-                quizPoints.Add(new ScoreLine("Correct quiz answer", QuizCorrect));
         }
 
         if (ejected is { IsAi: false, IsTraitor: false })

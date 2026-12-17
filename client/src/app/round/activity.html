@@ -13,7 +13,7 @@
   } @else {
     <form class="answer" (submit)="submit($event)">
       <textarea
-        [rows]="kind() === 'Quiz' ? 1 : 3"
+        rows="3"
         [value]="draft()"
         (input)="draft.set(value($event))"
         [attr.maxlength]="maxLength"
