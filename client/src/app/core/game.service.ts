@@ -15,7 +15,6 @@ export class GameService {
   readonly playerId = signal<string | null>(null);
   readonly chat = signal<ChatMessage[]>([]);
   readonly error = signal<string | null>(null);
-  /** Your own score, updated at each Reveal. Nobody else's score is known until Game Over. */
   /** Your secret role for this game. Null until the game starts. */
   readonly myRole = signal<MyRole | null>(null);
 
